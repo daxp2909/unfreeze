@@ -3,1016 +3,988 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Unfreeze — Triage &amp; Unstick Administrative Paperwork</title>
+  <title>UNFREEZE — Mail &amp; Notice Triage</title>
+
   <!-- =====================================================================
-       EDIT THESE 2 LINES DIRECTLY ON GITHUB.COM (Click Pencil Icon ✏️)
-       1. Paste your SUPABASE_ANON_KEY
-       2. Paste your EXACT Edge Function URL (or slug) from Supabase -> Invoke function!
+       BACKEND CONNECTION (Edit these 2 lines on GitHub before publishing)
        ===================================================================== -->
   <script>
     window.PUBLIC_CONFIG = {
       SUPABASE_URL: "https://fvovdlkknnvjxktccdfa.supabase.co",
-      SUPABASE_ANON_KEY: "sb_publishable_UCurtX1dCaomydylGSrsLQ_aiQZh7Q2",             // <-- Paste your Supabase anon / publishable key here
-      EDGE_FUNCTION_NAME: "https://fvovdlkknnvjxktccdfa.supabase.co/functions/v1/unfreeze-ai", // <-- Paste the EXACT https://fvovdlkknnvjxktccdfa.supabase.co/functions/v1/YOUR-SLUG URL here!
-      USE_SUPABASE_EDGE_PROXY: true
+      SUPABASE_ANON_KEY: "sb_publishable_UCurtX1dCaomydylGSrsLQ_aiQZh7Q2",             // <-- Paste your Supabase anon / publishable key
+      EDGE_FUNCTION_NAME: "https://fvovdlkknnvjxktccdfa.supabase.co/functions/v1/unfreeze-ai"  // <-- Paste your exact Supabase Edge Function slug or full URL
     };
   </script>
+
   <style>
-:root {
-  --bg: #f6f5f0;
-  --surface: #ffffff;
-  --surface-soft: #faf9f6;
-  --border: #e3dfd6;
-  --border-strong: #cbc6ba;
-  --text: #1d2320;
-  --text-muted: #5b645f;
-  --accent: #27594a;
-  --accent-hover: #1e463a;
-  --accent-soft: #e8f2ee;
-
-  /* Calm, non-alarmist status palette (US-02) */
-  --act-bg: #fdf3e6;
-  --act-border: #e4b682;
-  --act-text: #7a410e;
-
-  --none-bg: #e9f4ed;
-  --none-border: #a5cfb5;
-  --none-text: #1c5436;
-
-  --unclear-bg: #f3f0fa;
-  --unclear-border: #c3b7e2;
-  --unclear-text: #453469;
-
-  --quote-bg: #fff8d6;
-  --radius: 12px;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.55;
-  padding: 18px 16px 64px;
-}
-
-.container {
-  max-width: 860px;
-  margin: 0 auto;
-}
-
-/* Header & Status Pills */
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-
-.brand h1 {
-  font-size: 1.25rem;
-  margin: 0;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.brand p {
-  margin: 2px 0 0;
-  font-size: 0.84rem;
-  color: var(--text-muted);
-}
-
-.header-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 6px 11px;
-  border-radius: 999px;
-  cursor: pointer;
-  color: var(--text);
-  transition: border-color 0.15s;
-}
-
-.status-chip:hover {
-  border-color: var(--border-strong);
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #c59b27;
-}
-
-.dot.ok {
-  background: #238652;
-}
-
-.us-tag {
-  display: none;
-  font-size: 0.69rem;
-  font-weight: 650;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: #edf0f6;
-  color: #394963;
-  border: 1px solid #d4dbe7;
-  margin-left: 6px;
-  vertical-align: middle;
-}
-
-body.show-stories .us-tag {
-  display: inline-block;
-}
-
-/* Drawers (Setup & Metrics) */
-.drawer-panel {
-  display: none;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  padding: 16px 18px;
-  margin-bottom: 14px;
-}
-
-.drawer-panel.open {
-  display: block;
-}
-
-.setup-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-top: 10px;
-}
-
-@media (max-width: 680px) {
-  .setup-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.field-group {
-  margin-bottom: 10px;
-}
-
-.field-group label {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 4px;
-}
-
-.field-group input,
-.field-group select {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  font-size: 0.85rem;
-  background: #fff;
-}
-
-.metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.metric-box {
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-
-.metric-box .num {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.metric-box .lbl {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-/* Intake Card */
-.intake-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 15px 18px;
-  margin-bottom: 16px;
-}
-
-.intake-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
-  font-size: 0.81rem;
-  color: var(--text-muted);
-}
-
-.sample-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.pill-btn {
-  background: var(--surface-soft);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 7px 12px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  cursor: pointer;
-  transition: all 0.14s ease;
-}
-
-.pill-btn:hover {
-  border-color: var(--border-strong);
-}
-
-.pill-btn.active {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
-  font-weight: 550;
-}
-
-.custom-intake {
-  display: none;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-
-.custom-intake.open {
-  display: block;
-}
-
-.custom-intake textarea {
-  width: 100%;
-  min-height: 115px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-family: inherit;
-  font-size: 0.88rem;
-  resize: vertical;
-}
-
-.intake-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.file-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border: 1px dashed var(--border-strong);
-  border-radius: 8px;
-  font-size: 0.82rem;
-  cursor: pointer;
-  background: var(--surface-soft);
-}
-
-.file-label input {
-  display: none;
-}
-
-.btn-primary {
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  padding: 8px 15px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
-
-.btn-primary:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.btn-secondary {
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border-strong);
-  padding: 7px 12px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.btn-secondary:hover {
-  background: var(--surface-soft);
-}
-
-/* Loading & Toast */
-.loading-bar {
-  display: none;
-  background: var(--accent-soft);
-  border: 1px solid #bfdacf;
-  color: var(--accent);
-  padding: 12px 16px;
-  border-radius: var(--radius);
-  font-size: 0.88rem;
-  font-weight: 550;
-  margin-bottom: 14px;
-}
-
-.loading-bar.active {
-  display: block;
-}
-
-.error-banner {
-  display: none;
-  background: #fdf0ee;
-  border: 1px solid #e6b4ad;
-  color: #7d271d;
-  padding: 11px 14px;
-  border-radius: 10px;
-  font-size: 0.85rem;
-  margin-bottom: 14px;
-}
-
-.error-banner.active {
-  display: block;
-}
-
-/* Output Cards */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px 20px;
-  margin-bottom: 14px;
-}
-
-.card-top-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.verdict-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 13px;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 650;
-}
-
-.verdict-ACTION_NEEDED {
-  background: var(--act-bg);
-  border: 1px solid var(--act-border);
-  color: var(--act-text);
-}
-
-.verdict-NO_ACTION_APPARENT {
-  background: var(--none-bg);
-  border: 1px solid var(--none-border);
-  color: var(--none-text);
-}
-
-.verdict-UNCLEAR {
-  background: var(--unclear-bg);
-  border: 1px solid var(--unclear-border);
-  color: var(--unclear-text);
-}
-
-.purpose-title {
-  font-size: 1.08rem;
-  font-weight: 600;
-  margin: 0 0 8px;
-}
-
-.why-line {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.quote-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.75rem;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid #c6ddd4;
-  padding: 2px 8px;
-  border-radius: 6px;
-  cursor: pointer;
-  margin-left: 4px;
-  font-weight: 550;
-}
-
-.quote-chip:hover {
-  background: #daeae4;
-}
-
-/* Missing Context Banner (US-19) */
-.gap-banner {
-  background: var(--unclear-bg);
-  border: 1px solid var(--unclear-border);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  margin-bottom: 14px;
-  font-size: 0.88rem;
-}
-
-.gap-banner strong {
-  color: var(--unclear-text);
-  display: block;
-  margin-bottom: 4px;
-}
-
-/* Next Action Card (US-09, US-16, US-17) */
-.next-step-card {
-  background: #fcfcfa;
-  border: 2px solid var(--accent);
-  border-radius: var(--radius);
-  padding: 18px 20px;
-  margin-bottom: 14px;
-}
-
-.step-eyebrow {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--accent);
-  font-weight: 700;
-  margin-bottom: 6px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.step-instruction {
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin: 0 0 12px;
-}
-
-.step-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.blocker-drawer {
-  display: none;
-  margin-top: 12px;
-  padding: 12px 14px;
-  background: var(--surface-soft);
-  border: 1px dashed var(--border-strong);
-  border-radius: 8px;
-  font-size: 0.88rem;
-}
-
-.blocker-drawer.open {
-  display: block;
-}
-
-.blocker-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0;
-}
-
-.custom-blocker-row {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.custom-blocker-row input {
-  flex: 1;
-  padding: 7px 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 7px;
-  font-size: 0.84rem;
-}
-
-.contact-strip {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-
-/* Layer 2 Grid */
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-@media (max-width: 640px) {
-  .grid-2 {
-    grid-template-columns: 1fr;
-  }
-}
-
-.section-heading {
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  margin: 0 0 10px;
-}
-
-.date-item {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.87rem;
-}
-
-.date-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.date-badge {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 650;
-  padding: 1px 6px;
-  border-radius: 4px;
-  margin-left: 6px;
-}
-
-.badge-MANDATORY_DEADLINE {
-  background: var(--act-bg);
-  color: var(--act-text);
-  border: 1px solid var(--act-border);
-}
-
-.badge-SUGGESTED_DATE {
-  background: #edf1f2;
-  color: #495458;
-}
-
-.badge-OPTIONAL_WINDOW {
-  background: var(--none-bg);
-  color: var(--none-text);
-}
-
-.badge-ISSUE_DATE,
-.badge-EFFECTIVE_DATE,
-.badge-SERVICE_DATE,
-.badge-AMBIGUOUS {
-  background: #f2f1ed;
-  color: #5b5952;
-}
-
-/* Layer 3 Accordions */
-details.accordion {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  margin-bottom: 10px;
-  overflow: hidden;
-}
-
-details.accordion summary {
-  padding: 13px 18px;
-  font-size: 0.91rem;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-details.accordion summary::-webkit-details-marker {
-  display: none;
-}
-
-details.accordion summary::after {
-  content: "+";
-  font-size: 1.1rem;
-  color: var(--text-muted);
-}
-
-details.accordion[open] summary::after {
-  content: "−";
-}
-
-.accordion-body {
-  padding: 0 18px 16px;
-  border-top: 1px solid var(--border);
-  font-size: 0.89rem;
-}
-
-.req-row,
-.term-row {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.req-row:last-child,
-.term-row:last-child {
-  border-bottom: none;
-}
-
-.req-tag {
-  font-size: 0.71rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 4px;
-  margin-right: 6px;
-}
-
-.req-mandatory {
-  background: var(--act-bg);
-  color: var(--act-text);
-}
-
-.req-optional {
-  background: #edf1f2;
-  color: #495458;
-}
-
-.source-box {
-  background: #faf9f5;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.81rem;
-  white-space: pre-wrap;
-  line-height: 1.6;
-  margin-top: 10px;
-}
-
-mark.source-hit {
-  background: var(--quote-bg);
-  border-bottom: 2px solid #dfa800;
-  padding: 1px 2px;
-  border-radius: 2px;
-}
-
-.qa-input-row {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.qa-input-row input {
-  flex: 1;
-  padding: 8px 11px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  font-size: 0.87rem;
-}
-
-.qa-answer {
-  display: none;
-  margin-top: 12px;
-  padding: 12px 14px;
-  background: var(--surface-soft);
-  border-left: 3px solid var(--accent);
-  border-radius: 6px;
-  font-size: 0.88rem;
-}
-
-.qa-answer.visible {
-  display: block;
-}
-
-.feedback-strip {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 12px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 0.83rem;
-  color: var(--text-muted);
-}
-
-</style>
+    :root {
+      /* Swiss Editorial Palette: Paper, Carbon Ink, Cobalt & Signal Vermilion */
+      --canvas: #f2f0eb;
+      --sheet: #fcfbf9;
+      --ink: #121316;
+      --ink-muted: #52555c;
+      --ink-faint: #858992;
+      --rule: #d8d5cd;
+      --rule-dark: #121316;
+
+      --cobalt: #1643d6;
+      --cobalt-Wash: #edf1fc;
+
+      /* Crisp Architectural Status Tones */
+      --st-act-ink: #b82e14;
+      --st-act-bg: #faeae6;
+      --st-safe-ink: #0f5c3a;
+      --st-safe-bg: #e5f2ec;
+      --st-wait-ink: #78490a;
+      --st-wait-bg: #f9f0df;
+
+      --mark-bg: #fde68a;
+
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      --mono: "SFMono-Regular", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.52;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Masthead */
+    .masthead {
+      border-bottom: 1px solid var(--rule-dark);
+      background: var(--sheet);
+    }
+
+    .masthead-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .wordmark {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .wordmark-title {
+      font-weight: 800;
+      font-size: 1.02rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .wordmark-sub {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+    }
+
+    .masthead-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .ephemeral-label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .link-btn {
+      background: transparent;
+      border: 1px solid var(--ink);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 6px 11px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .link-btn:hover {
+      background: var(--ink);
+      color: var(--sheet);
+    }
+
+    /* Asymmetric 2-Column Workbench */
+    .workbench {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 28px 24px 72px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .workbench {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding: 20px 16px 56px;
+      }
+    }
+
+    /* Left Desk Rail */
+    .desk-rail {
+      position: sticky;
+      top: 24px;
+      background: var(--sheet);
+      border: 1px solid var(--ink);
+    }
+
+    @media (max-width: 920px) {
+      .desk-rail {
+        position: static;
+      }
+    }
+
+    .rail-section {
+      padding: 18px 18px 20px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .rail-section:last-child {
+      border-bottom: none;
+    }
+
+    .mono-kicker {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-muted);
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .desk-textarea {
+      width: 100%;
+      min-height: 124px;
+      border: 1px solid var(--rule);
+      background: var(--canvas);
+      color: var(--ink);
+      padding: 10px 11px;
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      line-height: 1.45;
+      resize: vertical;
+      border-radius: 0;
+    }
+
+    .desk-textarea:focus {
+      outline: none;
+      border-color: var(--cobalt);
+      background: #fff;
+    }
+
+    .upload-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--rule);
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: border-color 0.12s;
+    }
+
+    .upload-bar:hover {
+      border-color: var(--ink);
+    }
+
+    .upload-bar input {
+      display: none;
+    }
+
+    .upload-meta {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--ink-faint);
+    }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 10px;
+      background: var(--cobalt);
+      color: #fff;
+      border: 1px solid var(--cobalt);
+      padding: 11px 14px;
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: #0f32a8;
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    /* Specimen Index List */
+    .specimen-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .specimen-item {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      align-items: baseline;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 8px 8px;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: 0.84rem;
+      transition: background 0.1s, border-color 0.1s;
+    }
+
+    .specimen-item:hover {
+      background: var(--canvas);
+    }
+
+    .specimen-item.active {
+      background: var(--ink);
+      color: var(--sheet);
+    }
+
+    .specimen-num {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      opacity: 0.65;
+    }
+
+    /* Right Column: Triage Sheet */
+    .triage-sheet {
+      background: var(--sheet);
+      border: 1px solid var(--ink);
+    }
+
+    .loading-strip {
+      display: none;
+      padding: 12px 24px;
+      background: var(--cobalt-Wash);
+      border-bottom: 1px solid var(--cobalt);
+      color: var(--cobalt);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+
+    .loading-strip.active {
+      display: block;
+    }
+
+    .notice-strip {
+      display: none;
+      padding: 12px 24px;
+      background: var(--st-wait-bg);
+      border-bottom: 1px solid var(--rule);
+      color: var(--st-wait-ink);
+      font-size: 0.84rem;
+    }
+
+    .notice-strip.active {
+      display: block;
+    }
+
+    /* Sheet Header: Verdict & Editorial Summary */
+    .sheet-header {
+      padding: 28px 32px 24px;
+      border-bottom: 1px solid var(--ink);
+    }
+
+    @media (max-width: 640px) {
+      .sheet-header {
+        padding: 20px 18px;
+      }
+    }
+
+    .verdict-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stamp {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 5px 10px;
+      border: 1px solid currentColor;
+    }
+
+    .stamp-ACTION_NEEDED {
+      color: var(--st-act-ink);
+      background: var(--st-act-bg);
+    }
+
+    .stamp-NO_ACTION_APPARENT {
+      color: var(--st-safe-ink);
+      background: var(--st-safe-bg);
+    }
+
+    .stamp-UNCLEAR {
+      color: var(--st-wait-ink);
+      background: var(--st-wait-bg);
+    }
+
+    .purpose-serif {
+      font-family: var(--serif);
+      font-size: clamp(1.32rem, 2.3vw, 1.68rem);
+      font-weight: 400;
+      line-height: 1.32;
+      margin: 0 0 14px;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .rationale-line {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+    }
+
+    .cite-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      color: var(--cobalt);
+      background: var(--cobalt-Wash);
+      border: 1px solid #c5d3f8;
+      padding: 2px 7px;
+      margin-left: 6px;
+      cursor: pointer;
+      vertical-align: baseline;
+    }
+
+    .cite-btn:hover {
+      border-color: var(--cobalt);
+    }
+
+    /* Missing Context Callout */
+    .gap-band {
+      padding: 16px 32px;
+      background: var(--st-wait-bg);
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.88rem;
+    }
+
+    .gap-band strong {
+      color: var(--st-wait-ink);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* Primary Next Action Block */
+    .action-block {
+      padding: 26px 32px;
+      border-bottom: 1px solid var(--ink);
+      background: #ffffff;
+    }
+
+    @media (max-width: 640px) {
+      .action-block, .gap-band {
+        padding: 20px 18px;
+      }
+    }
+
+    .action-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .step-counter {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--cobalt);
+    }
+
+    .action-headline {
+      font-size: 1.14rem;
+      font-weight: 650;
+      line-height: 1.4;
+      margin: 0 0 16px;
+      color: var(--ink);
+    }
+
+    .action-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-ink {
+      background: var(--ink);
+      color: var(--sheet);
+      border: 1px solid var(--ink);
+      padding: 9px 16px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ink:hover {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--rule-dark);
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 550;
+      cursor: pointer;
+    }
+
+    .btn-outline:hover {
+      background: var(--canvas);
+    }
+
+    .unsticker-panel {
+      display: none;
+      margin-top: 16px;
+      padding: 15px 16px;
+      background: var(--canvas);
+      border-left: 3px solid var(--ink);
+      font-size: 0.87rem;
+    }
+
+    .unsticker-panel.open {
+      display: block;
+    }
+
+    .obstacle-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .obstacle-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .obstacle-input-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--rule-dark);
+      background: #fff;
+      font-size: 0.84rem;
+    }
+
+    .contact-ledger {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      font-size: 0.83rem;
+    }
+
+    @media (max-width: 640px) {
+      .contact-ledger {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ledger-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-faint);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Layer 2: Two-Column Ledger (Dates & Consequences) */
+    .two-col-ledger {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--ink);
+    }
+
+    @media (max-width: 700px) {
+      .two-col-ledger {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ledger-cell {
+      padding: 22px 32px;
+    }
+
+    .ledger-cell:first-child {
+      border-right: 1px solid var(--rule);
+    }
+
+    @media (max-width: 700px) {
+      .ledger-cell {
+        padding: 18px;
+      }
+      .ledger-cell:first-child {
+        border-right: none;
+        border-bottom: 1px solid var(--rule);
+      }
+    }
+
+    .date-entry {
+      padding: 9px 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.86rem;
+    }
+
+    .date-entry:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .date-tag {
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      margin-left: 6px;
+      border: 1px solid var(--rule);
+    }
+
+    .date-tag-MANDATORY_DEADLINE {
+      color: var(--st-act-ink);
+      border-color: var(--st-act-ink);
+      background: var(--st-act-bg);
+    }
+
+    /* Layer 3: Hairline Accordions */
+    details.ledger-fold {
+      border-bottom: 1px solid var(--rule);
+    }
+
+    details.ledger-fold:last-of-type {
+      border-bottom: none;
+    }
+
+    details.ledger-fold summary {
+      padding: 15px 32px;
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--ink);
+    }
+
+    @media (max-width: 640px) {
+      details.ledger-fold summary {
+        padding: 14px 18px;
+      }
+    }
+
+    details.ledger-fold summary:hover {
+      background: var(--canvas);
+    }
+
+    details.ledger-fold summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.ledger-fold summary::after {
+      content: "[ + ]";
+      font-weight: 400;
+      color: var(--ink-faint);
+    }
+
+    details.ledger-fold[open] summary::after {
+      content: "[ − ]";
+    }
+
+    .fold-body {
+      padding: 4px 32px 22px;
+      font-size: 0.89rem;
+    }
+
+    @media (max-width: 640px) {
+      .fold-body {
+        padding: 4px 18px 18px;
+      }
+    }
+
+    .fold-row {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .fold-row:last-child {
+      border-bottom: none;
+    }
+
+    .req-flag {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      margin-right: 8px;
+      border: 1px solid var(--rule-dark);
+    }
+
+    .req-flag.mand {
+      background: var(--ink);
+      color: var(--sheet);
+    }
+
+    .raw-document {
+      background: var(--canvas);
+      border: 1px solid var(--rule);
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      line-height: 1.65;
+      margin-top: 8px;
+    }
+
+    mark.source-hit {
+      background: var(--mark-bg);
+      color: var(--ink);
+      padding: 1px 2px;
+    }
+
+    .qa-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .qa-form input {
+      flex: 1;
+      padding: 9px 11px;
+      border: 1px solid var(--rule-dark);
+      font-size: 0.87rem;
+      background: #fff;
+    }
+
+    .qa-output {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: var(--canvas);
+      border-left: 3px solid var(--cobalt);
+      font-size: 0.88rem;
+    }
+
+    .qa-output.visible {
+      display: block;
+    }
+
+    /* Sheet Footer */
+    .sheet-footer {
+      padding: 14px 32px;
+      border-top: 1px solid var(--ink);
+      background: var(--canvas);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    /* Modal */
+    .modal-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 19, 22, 0.5);
+      z-index: 60;
+      place-items: center;
+      padding: 16px;
+    }
+
+    .modal-mask.open {
+      display: grid;
+    }
+
+    .modal-box {
+      background: var(--sheet);
+      border: 1px solid var(--ink);
+      padding: 24px;
+      width: 100%;
+      max-width: 390px;
+    }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Header -->
-    <header class="topbar">
-      <div class="brand">
-        <h1>Unfreeze <span style="font-weight:400; color:var(--text-muted);">· Paperwork Triage &amp; Unstick</span></h1>
-        <p>Calmly see if action is required and get one manageable next step.</p>
+  <!-- Masthead -->
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="wordmark">
+        <span class="wordmark-title">Unfreeze</span>
+        <span class="wordmark-sub">Administrative Correspondence Triage</span>
       </div>
+      <div class="masthead-right">
+        <span class="ephemeral-label">Session Only / Zero Document Storage</span>
+        <button class="link-btn" id="openResumeModalBtn">Resume Code</button>
+      </div>
+    </div>
+  </header>
 
-      <div class="header-controls">
-        <button class="status-chip" id="openSetupBtn" title="Configure Free-Tier Groq API & Supabase">
-          <span class="dot" id="groqDot"></span>
-          <span id="setupStatusText">⚙️ Groq &amp; Supabase Setup</span>
-        </button>
+  <!-- Asymmetric Two-Column Workbench -->
+  <div class="workbench">
+    <!-- Left Desk Column: Intake + Specimen Index -->
+    <aside class="desk-rail">
+      <div class="rail-section">
+        <div class="mono-kicker">
+          <span>Check Correspondence</span>
+          <span>Text / Image</span>
+        </div>
 
-        <button class="status-chip" id="openMetricsBtn" title="View Stage 6 Validation Telemetry from Supabase">
-          <span>📊 Stage 6 Metrics</span>
-        </button>
+        <textarea
+          class="desk-textarea"
+          id="customInputText"
+          placeholder="Paste text from a bill, insurance letter, agency notice, or form..."
+        ></textarea>
 
-        <label class="status-chip" title="Toggle User Story ID tags (US-01 to US-20)">
-          <input type="checkbox" id="storyToggle" style="margin:0; accent-color:var(--accent);" />
-          <span>US Tags</span>
+        <label class="upload-bar">
+          <span id="uploadTitleText">Attach letter photo or .txt</span>
+          <span class="upload-meta" id="uploadSubText">JPG / PNG</span>
+          <input type="file" id="fileUploadInput" accept="image/png,image/jpeg,image/webp,.txt,.md" />
         </label>
-      </div>
-    </header>
 
-    <!-- Drawer 1: Free-Tier Groq + Supabase Configuration -->
-    <section class="drawer-panel" id="setupDrawer">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong>⚙️ Connection Status &amp; Diagnostics (Supabase Edge Proxy → Groq Secret)</strong>
-        <button class="btn-secondary" id="closeSetupBtn">Close</button>
+        <button class="btn-submit" id="analyzeBtn">Evaluate Document</button>
       </div>
-      <p style="font-size:0.81rem; color:var(--text-muted); margin:6px 0 12px;">
-        Since your <code>GROQ_API_KEY</code> is saved inside <strong>Supabase → Edge Functions → Secrets</strong>, you do <strong>not</strong> need to enter a Groq key here! Only your public Supabase URL &amp; Key are needed.
+
+      <div class="rail-section">
+        <div class="mono-kicker">
+          <span>Reference Specimens</span>
+          <span>04</span>
+        </div>
+        <div class="specimen-list" id="samplePills"></div>
+      </div>
+    </aside>
+
+    <!-- Right Triage Sheet -->
+    <main class="triage-sheet">
+      <div class="loading-strip" id="loadingBar">
+        <span id="loadingMsg">READING DOCUMENT &amp; VERIFYING SOURCE QUOTATIONS...</span>
+      </div>
+      <div class="notice-strip" id="gentleNotice"></div>
+      <div id="outputRoot"></div>
+    </main>
+  </div>
+
+  <!-- 24h Resume Modal -->
+  <div class="modal-mask" id="resumeModal">
+    <div class="modal-box">
+      <div class="mono-kicker">24-Hour Step Retrieval</div>
+      <p style="margin:0 0 12px; font-size:0.85rem; color:var(--ink-muted);">
+        Enter your saved reference code (for example <code>UF-8K2P1</code>) to restore your step checklist.
       </p>
-
-      <div class="setup-grid">
-        <div>
-          <div class="field-group">
-            <label>Supabase Project URL</label>
-            <input type="url" id="cfgSbUrl" placeholder="https://your-project.supabase.co" />
-          </div>
-          <div class="field-group">
-            <label>Supabase Anon / Publishable Key</label>
-            <input type="password" id="cfgSbKey" placeholder="eyJhbGciOi... or sb_publishable_..." autocomplete="off" />
-          </div>
-        </div>
-
-        <div>
-          <div class="field-group">
-            <label>Supabase Edge Function Name or Full URL</label>
-            <input type="text" id="cfgEdgeFnName" value="unfreeze-ai" placeholder="unfreeze-ai (or full https://.../functions/v1/... URL)" />
-          </div>
-          <div class="field-group">
-            <label>Groq Model (Called via Your Supabase Secret)</label>
-            <select id="cfgGroqModel">
-              <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (Free/Dev Default)</option>
-              <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (Ultra-fast 1000 tok/s)</option>
-              <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b (Multimodal + JSON)</option>
-            </select>
-          </div>
-        </div>
+      <input
+        type="text"
+        id="resumeCodeInput"
+        placeholder="UF-XXXXX"
+        style="width:100%; padding:9px 10px; border:1px solid var(--ink); font-family:var(--mono); font-size:0.88rem; margin-bottom:14px;"
+      />
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-outline" id="closeResumeModalBtn">Cancel</button>
+        <button class="btn-ink" id="submitResumeCodeBtn">Restore</button>
       </div>
-
-      <details style="margin:6px 0 10px; font-size:0.8rem; color:var(--text-muted);">
-        <summary style="cursor:pointer;">Optional local testing only: Override with direct Groq API Key &amp; Vision Model</summary>
-        <div class="setup-grid" style="margin-top:8px;">
-          <div class="field-group">
-            <label>Direct Groq Key (Leave blank when using Supabase Secret!)</label>
-            <input type="password" id="cfgGroqKey" placeholder="Leave blank — using Supabase Secret" autocomplete="off" />
-          </div>
-          <div class="field-group">
-            <label>Groq Vision Model</label>
-            <input type="text" id="cfgGroqVisionModel" value="qwen/qwen3.8-27b" />
-          </div>
-        </div>
-      </details>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px;">
-        <span id="cfgFeedbackMsg" style="font-size:0.82rem; font-weight:550; color:var(--accent);"></span>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-secondary" id="loadResumePromptBtn">Load 24h Step Code</button>
-          <button class="btn-secondary" id="testPingBtn">🔌 Test Live Connection</button>
-          <button class="btn-primary" id="saveConfigBtn">Save &amp; Apply</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Drawer 2: Stage 6 Product Validation Telemetry -->
-    <section class="drawer-panel" id="metricsDrawer">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong>📊 Stage 6 PDLC Live Validation Telemetry (<span id="metricsSourceLabel">Local</span>)</strong>
-        <button class="btn-secondary" id="closeMetricsBtn">Close</button>
-      </div>
-      <p style="font-size:0.8rem; color:var(--text-muted); margin:4px 0 8px;">
-        Tracks only anonymous interaction counts (zero raw document text stored—honoring Principle #6).
-      </p>
-      <div class="metrics-grid" id="metricsGrid"></div>
-    </section>
-
-    <!-- Intake Bar -->
-    <section class="intake-card">
-      <div class="intake-header">
-        <span><strong>Select a validation segment</strong> or test any real letter/photo <span class="us-tag">US-01</span></span>
-        <span>🔒 Ephemeral session · No permanent document storage</span>
-      </div>
-
-      <div class="sample-pills" id="samplePills"></div>
-
-      <div class="custom-intake" id="customIntakeBox">
-        <textarea id="customInputText" placeholder="Paste any confusing bill, insurance letter, tax notice, or form instructions here..."></textarea>
-        <div class="intake-actions">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <label class="file-label">
-              <span>📷 Upload Letter Photo / .txt</span>
-              <input type="file" id="fileUploadInput" accept="image/png,image/jpeg,image/webp,.txt,.md" />
-            </label>
-            <span id="uploadStatusLabel" style="font-size:0.79rem; color:var(--text-muted);"></span>
-          </div>
-          <button class="btn-primary" id="analyzeBtn">Unfreeze Document</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Loading & Error Banners -->
-    <div class="loading-bar" id="loadingBar">Reading calmly and verifying exact source quotes…</div>
-    <div class="error-banner" id="errorBanner"></div>
-
-    <!-- Main Progressive Disclosure Output -->
-    <main id="outputRoot"></main>
+    </div>
   </div>
 
   <script>
-const PUBLIC_CONFIG = window.PUBLIC_CONFIG || { SUPABASE_URL: "https://fvovdlkknnvjxktccdfa.supabase.co", SUPABASE_ANON_KEY: "", EDGE_FUNCTION_NAME: "unfreeze-ai", USE_SUPABASE_EDGE_PROXY: true };
+    const PUBLIC_CONFIG = window.PUBLIC_CONFIG || {
+      SUPABASE_URL: "",
+      SUPABASE_ANON_KEY: "",
+      EDGE_FUNCTION_NAME: "unfreeze-ai"
+    };
 
-// ==================== GOLDEN VALIDATION SAMPLES ====================
+    const DEFAULT_TEXT_MODEL = "openai/gpt-oss-120b";
+    const DEFAULT_VISION_MODEL = "qwen/qwen3.8-27b";
 
-// Golden Validation Segments (Stage 4 & Stage 6 Benchmark Suite)
-const GOLDEN_SAMPLES = [
-  {
-    id: "eob",
-    segment: "healthcare_eob",
-    tabLabel: "1. Insurance EOB ($1,480)",
-    verdict: "NO_ACTION_APPARENT",
-    verdict_label: "No Action Apparent Right Now",
-    plain_purpose:
-      "This is an insurance summary (Explanation of Benefits) showing how your health plan processed a recent imaging visit—it is not a bill.",
-    verdict_rationale: {
-      why: "The notice explicitly instructs you not to send payment. Your clinic may bill you separately later for up to $82.00.",
-      exact_quote: "THIS IS NOT A BILL. DO NOT SEND PAYMENT.",
-      location_ref: "Header, Line 3"
-    },
-    missing_context: {
-      has_gap: false,
-      title: "",
-      detail: "",
-      smallest_resolution: ""
-    },
-    manageable_steps: [
+    // ==================== REFERENCE SPECIMENS ====================
+    const GOLDEN_SAMPLES = [
       {
-        step_number: 1,
-        instruction: "Set this letter aside for now—you do not need to pay or call anyone today.",
-        blockers: [
+        id: "eob",
+        num: "01",
+        segment: "healthcare_eob",
+        tabLabel: "Insurance EOB ($1,480 'Not a Bill')",
+        verdict: "NO_ACTION_APPARENT",
+        verdict_label: "No Action Required Now",
+        plain_purpose:
+          "An insurance processing summary (Explanation of Benefits) for a recent imaging appointment. This notice is informational and is not a bill.",
+        verdict_rationale: {
+          why: "The notice explicitly instructs you not to send payment. Your clinic may bill you separately later for up to $82.00.",
+          exact_quote: "THIS IS NOT A BILL. DO NOT SEND PAYMENT."
+        },
+        missing_context: { has_gap: false },
+        manageable_steps: [
           {
-            obstacle_label: "Wait, why does it say $1,480?",
-            fallback_step:
-              "$1,480 was the clinic's initial charge. Insurance reduced it to the $410 contracted rate and paid $328—you do not owe $1,480."
+            step_number: 1,
+            instruction: "File or set this summary aside. You do not need to pay or contact anyone today.",
+            blockers: [
+              {
+                obstacle_label: "Why does the page list $1,480.00?",
+                fallback_step:
+                  "$1,480.00 was the provider's initial charge. Your plan reduced it to the $410.00 contracted rate and paid $328.00—you do not owe $1,480.00."
+              },
+              {
+                obstacle_label: "The clinic already sent me an invoice",
+                fallback_step:
+                  "Compare the clinic's invoice against $82.00 (your Patient Responsibility here). Only call Member Services if billed above $82.00."
+              }
+            ]
           },
           {
-            obstacle_label: "What if the clinic already sent me a bill?",
-            fallback_step:
-              "Compare the clinic's invoice against $82.00 (your Patient Responsibility here). Only call Member Services if they ask for more than $82.00."
+            step_number: 2,
+            instruction:
+              "Optional later check: If Metro Diagnostic Imaging sends an invoice, confirm the amount does not exceed $82.00.",
+            blockers: [
+              {
+                obstacle_label: "What if I disagree with the $82.00 share?",
+                fallback_step:
+                  "You have 180 calendar days from Nov 12, 2026 to call Member Services at 1-800-555-0194 to question the coinsurance calculation."
+              }
+            ]
           }
-        ]
-      },
-      {
-        step_number: 2,
-        instruction:
-          "Optional later check: If Metro Diagnostic Imaging sends a separate invoice, verify it asks for no more than $82.00.",
-        blockers: [
+        ],
+        contact: {
+          organization_or_role: "Apex Health Plan — Member Services (disputes only)",
+          details_in_doc: "1-800-555-0194 / PO Box 4410, Chicago, IL"
+        },
+        dates: [
           {
-            obstacle_label: "What if I think $82.00 is wrong?",
-            fallback_step:
-              "You have 180 calendar days from Nov 12, 2026 to call Member Services at 1-800-555-0194 and ask how your coinsurance was calculated."
+            date_text: "October 24, 2026",
+            date_type: "SERVICE_DATE",
+            type_label: "Service Date",
+            meaning: "Date the imaging visit took place.",
+            exact_quote: "Date of Service: October 24, 2026"
+          },
+          {
+            date_text: "November 12, 2026",
+            date_type: "ISSUE_DATE",
+            type_label: "Issue Date",
+            meaning: "Date the insurer generated this summary.",
+            exact_quote: "Issue Date: November 12, 2026"
+          },
+          {
+            date_text: "180 days from Nov 12",
+            date_type: "OPTIONAL_WINDOW",
+            type_label: "Optional Appeal Window",
+            meaning: "Window to contest coverage if you believe the calculation is wrong.",
+            exact_quote: "file a formal member appeal within 180 calendar days of the Issue Date"
           }
-        ]
-      }
-    ],
-    contact: {
-      organization_or_role: "Apex Health Plan — Member Services (only if disputing coverage)",
-      reason: "Questions or formal appeals within 180 days if you disagree with the $82.00 share",
-      details_in_doc: "1-800-555-0194 · PO Box 4410, Chicago, IL",
-      exact_quote: "calling Member Services at 1-800-555-0194 or writing to PO Box 4410, Chicago, IL"
-    },
-    dates: [
-      {
-        date_text: "October 24, 2026",
-        date_type: "SERVICE_DATE",
-        type_label: "Past Visit Date",
-        meaning: "Date your imaging visit took place.",
-        exact_quote: "Date of Service: October 24, 2026"
-      },
-      {
-        date_text: "November 12, 2026",
-        date_type: "ISSUE_DATE",
-        type_label: "Issue Date",
-        meaning: "Date the insurer generated this summary.",
-        exact_quote: "Issue Date: November 12, 2026"
-      },
-      {
-        date_text: "180 days from Nov 12, 2026",
-        date_type: "OPTIONAL_WINDOW",
-        type_label: "Optional Appeal Window",
-        meaning: "Window to file an appeal ONLY if you disagree with how insurance processed the claim.",
-        exact_quote: "file a formal member appeal within 180 calendar days of the Issue Date"
-      }
-    ],
-    consequences_if_ignored: {
-      explicitly_stated: false,
-      summary: "No penalty or consequence is stated for taking no action on this notice, because no payment or reply is requested.",
-      exact_quote: null
-    },
-    sender_expectations: [
-      {
-        mandatory: false,
-        summary: "Do not send money in response to this summary.",
-        exact_quote: "THIS IS NOT A BILL. DO NOT SEND PAYMENT."
-      },
-      {
-        mandatory: false,
-        summary: "Optional: Appeal within 180 days only if you disagree with coverage.",
-        exact_quote: "If you disagree with this coverage determination, you have the right to file a formal member appeal within 180 calendar days"
-      }
-    ],
-    jargon_in_context: [
-      {
-        term: "Explanation of Benefits (EOB)",
-        meaning_in_context: "An informational breakdown from your insurer showing what was billed, covered, and left for a future clinic bill."
-      },
-      {
-        term: "Plan Allowed Amount ($410.00)",
-        meaning_in_context: "The discounted rate your clinic agreed to accept instead of the original $1,480.00 sticker price."
-      },
-      {
-        term: "Coinsurance / Patient Responsibility ($82.00)",
-        meaning_in_context: "Your portion of the discounted rate that the clinic may bill you for separately."
-      }
-    ],
-    qa_presets: [
-      {
-        q: "Do I owe $1,480 or $82 today?",
-        a: "You owe $0 on this notice today. Insurance discounted the $1,480 charge to $410 and paid $328; the clinic may send a separate bill later for up to $82.00.",
-        exact_quote: "Your healthcare provider may bill you separately for up to $82.00."
-      },
-      {
-        q: "Will ignoring this hurt my credit?",
-        a: "This document does not mention credit reporting or collections—it states 'THIS IS NOT A BILL.'",
-        exact_quote: "THIS IS NOT A BILL. DO NOT SEND PAYMENT."
-      }
-    ],
-    raw_text: `APEX HEALTH PLAN — EXPLANATION OF BENEFITS (EOB)
+        ],
+        consequences_if_ignored: {
+          explicitly_stated: false,
+          summary: "No penalty or consequence applies to taking no action on this notice, as no payment or reply is requested.",
+          exact_quote: null
+        },
+        sender_expectations: [
+          {
+            mandatory: false,
+            summary: "Do not remit payment against this notice.",
+            exact_quote: "THIS IS NOT A BILL. DO NOT SEND PAYMENT."
+          },
+          {
+            mandatory: false,
+            summary: "Optional: Submit a member appeal within 180 days only if contesting coverage.",
+            exact_quote: "If you disagree with this coverage determination, you have the right to file a formal member appeal within 180 calendar days"
+          }
+        ],
+        jargon_in_context: [
+          {
+            term: "Explanation of Benefits (EOB)",
+            meaning_in_context: "A breakdown from your insurer showing billed charges, plan discounts, and any remaining amount a clinic may bill."
+          },
+          {
+            term: "Plan Allowed Amount ($410.00)",
+            meaning_in_context: "The contracted rate the provider agreed to accept in place of the $1,480.00 charge."
+          },
+          {
+            term: "Coinsurance / Patient Responsibility ($82.00)",
+            meaning_in_context: "Your portion of the contracted rate that the provider may invoice separately."
+          }
+        ],
+        qa_presets: [
+          {
+            q: "Do I owe $1,480 or $82 today?",
+            a: "You owe $0 on this notice today. The clinic may send a separate invoice later for up to $82.00.",
+            exact_quote: "Your healthcare provider may bill you separately for up to $82.00."
+          },
+          {
+            q: "Can this affect my credit?",
+            a: "This document mentions no collections or credit reporting—it states 'THIS IS NOT A BILL.'",
+            exact_quote: "THIS IS NOT A BILL. DO NOT SEND PAYMENT."
+          }
+        ],
+        raw_text: `APEX HEALTH PLAN — EXPLANATION OF BENEFITS (EOB)
 Issue Date: November 12, 2026 | Claim #: CLM-884920-A
 THIS IS NOT A BILL. DO NOT SEND PAYMENT.
 
@@ -1022,232 +994,205 @@ Plan Allowed Amount (Contracted Rate): $410.00
 Plan Paid: $328.00 | Coinsurance / Patient Responsibility: $82.00
 
 Remark Code PR-2: Coinsurance amount applied per in-network benefit schedule. Your healthcare provider may bill you separately for up to $82.00. If you disagree with this coverage determination, you have the right to file a formal member appeal within 180 calendar days of the Issue Date by calling Member Services at 1-800-555-0194 or writing to PO Box 4410, Chicago, IL.`
-  },
-
-  {
-    id: "benefits",
-    segment: "government_benefits",
-    tabLabel: "2. Benefit Renewal (Real Deadline)",
-    verdict: "ACTION_NEEDED",
-    verdict_label: "Action Needed by Dec 10, 2026",
-    plain_purpose:
-      "The Department of Household Assistance needs updated income and address proof by December 10, 2026 so your monthly benefit continues in January.",
-    verdict_rationale: {
-      why: "Your current eligibility period ends Dec 31, and your January 2027 payment will automatically pause unless your renewal packet is submitted or postmarked by Dec 10.",
-      exact_quote: "Complete packets must be received via the online portal (portal.householdassist.gov) or postmarked no later than December 10, 2026.",
-      location_ref: "Paragraph 2"
-    },
-    missing_context: {
-      has_gap: true,
-      title: "3 items requested by this notice that you will need to gather:",
-      detail: "(1) Form HR-104, (2) past 30 days of gross earned income statements, and (3) one current utility statement showing your home address.",
-      smallest_resolution: "Focus only on Step 1 below first—you don't have to gather all 3 items at once."
-    },
-    manageable_steps: [
+      },
       {
-        step_number: 1,
-        instruction: "Locate Form HR-104 (check the envelope or log into portal.householdassist.gov).",
-        blockers: [
+        id: "benefits",
+        num: "02",
+        segment: "government_benefits",
+        tabLabel: "Benefit Recertification (Dec 10 Cutoff)",
+        verdict: "ACTION_NEEDED",
+        verdict_label: "Action Required by Dec 10, 2026",
+        plain_purpose:
+          "The Department of Household Assistance requires updated income and address verification by December 10, 2026 to keep your monthly benefit active in January.",
+        verdict_rationale: {
+          why: "Current eligibility ends Dec 31, and January 2027 payments suspend automatically unless verification is uploaded or postmarked by Dec 10.",
+          exact_quote: "Complete packets must be received via the online portal (portal.householdassist.gov) or postmarked no later than December 10, 2026."
+        },
+        missing_context: {
+          has_gap: true,
+          title: "Supporting items required to complete this filing",
+          detail: "(1) Form HR-104, (2) past 30 days of gross earned income statements, and (3) one current utility statement showing residential address.",
+          smallest_resolution: "Complete Step 01 below first—do not try to assemble all three items simultaneously."
+        },
+        manageable_steps: [
           {
-            obstacle_label: "I lost or never received Form HR-104",
-            fallback_step:
-              "Call the Case Support Line at 1-888-555-0142 (Mon–Fri, 8am–4pm) with Case # HA-409221 and ask for a replacement Form HR-104."
+            step_number: 1,
+            instruction: "Locate Form HR-104 in your mail packet or download it from portal.householdassist.gov.",
+            blockers: [
+              {
+                obstacle_label: "Form HR-104 is missing",
+                fallback_step:
+                  "Call Case Support at 1-888-555-0142 (Mon–Fri, 8am–4pm) with Case # HA-409221 to request a replacement Form HR-104."
+              },
+              {
+                obstacle_label: "Cannot access the online portal",
+                fallback_step:
+                  "Portal access is optional—paper copies mailed and postmarked on or before Dec 10, 2026 are accepted."
+              }
+            ]
           },
           {
-            obstacle_label: "I'm locked out of the online portal",
-            fallback_step:
-              "You don't need the portal—you can mail paper copies as long as the envelope is postmarked by Dec 10, 2026."
-          }
-        ]
-      },
-      {
-        step_number: 2,
-        instruction: "Save or photograph your paystubs / gross earned income statements from the last 30 days.",
-        blockers: [
+            step_number: 2,
+            instruction: "Gather or photograph paystubs / gross earned income records from the past 30 days.",
+            blockers: [
+              {
+                obstacle_label: "No standard paystubs / self-employed",
+                fallback_step:
+                  "Call 1-888-555-0142 (Case # HA-409221) to confirm acceptable alternative income documentation."
+              }
+            ]
+          },
           {
-            obstacle_label: "I had no paystubs or do gig/self-employed work",
-            fallback_step:
-              "This letter doesn't specify alternate income proof—call 1-888-555-0142 (Case # HA-409221) to ask what they accept instead."
-          }
-        ]
-      },
-      {
-        step_number: 3,
-        instruction: "Grab one current utility bill (electric, gas, water, or internet) showing your residential address.",
-        blockers: [
+            step_number: 3,
+            instruction: "Locate one current utility statement showing your residential service address.",
+            blockers: [
+              {
+                obstacle_label: "Utilities are billed under another person's name",
+                fallback_step:
+                  "Ask Case Support at 1-888-555-0142 which alternate proof of residency is accepted."
+              }
+            ]
+          },
           {
-            obstacle_label: "Utilities are in a roommate's or landlord's name",
-            fallback_step:
-              "Call Case Support at 1-888-555-0142 to ask which alternate proof of address is accepted when utilities aren't in your name."
+            step_number: 4,
+            instruction: "Submit all three items at portal.householdassist.gov or mail postmarked no later than December 10, 2026.",
+            blockers: [
+              {
+                obstacle_label: "Mailing street address is not listed here",
+                fallback_step:
+                  "This page lists only the portal and phone line. Check Form HR-104 for the return address or confirm via 1-888-555-0142."
+              }
+            ]
           }
-        ]
-      },
-      {
-        step_number: 4,
-        instruction: "Upload all 3 items at portal.householdassist.gov (or mail them postmarked by December 10, 2026).",
-        blockers: [
+        ],
+        contact: {
+          organization_or_role: "Dept. of Household Assistance — Case Support",
+          details_in_doc: "1-888-555-0142 (Mon–Fri, 8am–4pm) / portal.householdassist.gov"
+        },
+        dates: [
           {
-            obstacle_label: "Where is the physical mailing address?",
-            fallback_step:
-              "This notice prints the portal URL and phone number, not the street/PO Box address. Check Form HR-104 itself or call 1-888-555-0142."
+            date_text: "December 10, 2026",
+            date_type: "MANDATORY_DEADLINE",
+            type_label: "Mandatory Cutoff",
+            meaning: "Final day for online upload or postal postmark.",
+            exact_quote: "postmarked no later than December 10, 2026"
+          },
+          {
+            date_text: "December 31, 2026",
+            date_type: "EFFECTIVE_DATE",
+            type_label: "Period End",
+            meaning: "End of current benefit cycle—not your filing deadline.",
+            exact_quote: "your household eligibility period ends on December 31, 2026"
           }
-        ]
-      }
-    ],
-    contact: {
-      organization_or_role: "Department of Household Assistance — Case Support Line",
-      reason: "Replacement Form HR-104, portal login help, or document questions (Case # HA-409221)",
-      details_in_doc: "1-888-555-0142 (Mon–Fri, 8am–4pm) · portal.householdassist.gov",
-      exact_quote: "call the Case Support Line at 1-888-555-0142 (Mon–Fri, 8am–4pm)"
-    },
-    dates: [
-      {
-        date_text: "December 10, 2026",
-        date_type: "MANDATORY_DEADLINE",
-        type_label: "Mandatory Deadline",
-        meaning: "Last day to upload online or get your envelope postmarked.",
-        exact_quote: "postmarked no later than December 10, 2026"
-      },
-      {
-        date_text: "December 31, 2026",
-        date_type: "EFFECTIVE_DATE",
-        type_label: "Current Benefit Period Ends",
-        meaning: "End of current approval period—NOT your submission deadline (act by Dec 10).",
-        exact_quote: "your household eligibility period ends on December 31, 2026"
-      },
-      {
-        date_text: "November 20, 2026",
-        date_type: "ISSUE_DATE",
-        type_label: "Notice Date",
-        meaning: "Date this notice was issued.",
-        exact_quote: "Notice Date: November 20, 2026"
-      }
-    ],
-    consequences_if_ignored: {
-      explicitly_stated: true,
-      summary: "If complete verification is not received or postmarked by December 10, 2026, your January 2027 benefit payment will be automatically suspended without another notice.",
-      exact_quote: "Failure to return complete verification by December 10, 2026 will result in automatic suspension of your January 2027 benefit payment without further notice."
-    },
-    sender_expectations: [
-      {
-        mandatory: true,
-        summary: "Submit Form HR-104 + 30 days of gross income statements + 1 current utility statement by Dec 10, 2026.",
-        exact_quote: "you must submit Form HR-104 (Periodic Income Verification) along with copies of gross earned income statements for the past 30 days and one current utility statement"
-      },
-      {
-        mandatory: false,
-        summary: "Optional: Enroll in paperless text alerts.",
-        exact_quote: "Optional: You may also enroll in paperless text alerts at any time in your account settings."
-      }
-    ],
-    jargon_in_context: [
-      {
-        term: "Periodic Recertification",
-        meaning_in_context: "A scheduled check-in to confirm you still qualify so your monthly benefit continues."
-      },
-      {
-        term: "Gross Earned Income Statements",
-        meaning_in_context: "Paystubs showing your earnings before taxes or deductions are subtracted."
-      },
-      {
-        term: "Postmarked no later than Dec 10",
-        meaning_in_context: "Stamped by the post office on or before Dec 10, even if delivered a few days later."
-      }
-    ],
-    qa_presets: [
-      {
-        q: "Is my deadline Dec 10 or Dec 31?",
-        a: "December 10, 2026 is your mandatory submission deadline. December 31 is only when your current period expires.",
-        exact_quote: "Complete packets must be received via the online portal (portal.householdassist.gov) or postmarked no later than December 10, 2026."
-      },
-      {
-        q: "Can I email my documents?",
-        a: "This document does not state an email option—it only lists the online portal (portal.householdassist.gov) or postal mail.",
-        exact_quote: "received via the online portal (portal.householdassist.gov) or postmarked"
-      }
-    ],
-    raw_text: `DEPARTMENT OF HOUSEHOLD ASSISTANCE — NOTICE OF PERIODIC RECERTIFICATION
+        ],
+        consequences_if_ignored: {
+          explicitly_stated: true,
+          summary: "Failure to submit complete verification by December 10, 2026 automatically suspends the January 2027 payment without further notice.",
+          exact_quote: "Failure to return complete verification by December 10, 2026 will result in automatic suspension of your January 2027 benefit payment without further notice."
+        },
+        sender_expectations: [
+          {
+            mandatory: true,
+            summary: "Submit Form HR-104, 30-day gross income records, and one utility statement by Dec 10, 2026.",
+            exact_quote: "you must submit Form HR-104 (Periodic Income Verification) along with copies of gross earned income statements for the past 30 days and one current utility statement"
+          },
+          {
+            mandatory: false,
+            summary: "Optional: Paperless text alert enrollment.",
+            exact_quote: "Optional: You may also enroll in paperless text alerts at any time in your account settings."
+          }
+        ],
+        jargon_in_context: [
+          {
+            term: "Periodic Recertification",
+            meaning_in_context: "Scheduled eligibility check required to keep an active benefit running."
+          },
+          {
+            term: "Gross Earned Income",
+            meaning_in_context: "Pre-tax wages or earnings before deductions."
+          }
+        ],
+        qa_presets: [
+          {
+            q: "Is my deadline Dec 10 or Dec 31?",
+            a: "December 10, 2026 is the mandatory submission deadline. December 31 is only when the current period expires.",
+            exact_quote: "Complete packets must be received via the online portal (portal.householdassist.gov) or postmarked no later than December 10, 2026."
+          }
+        ],
+        raw_text: `DEPARTMENT OF HOUSEHOLD ASSISTANCE — NOTICE OF PERIODIC RECERTIFICATION
 Notice Date: November 20, 2026 | Case Number: HA-409221
 IMPORTANT: ACTION REQUIRED TO CONTINUE YOUR MONTHLY BENEFIT.
 
 Our records show your household eligibility period ends on December 31, 2026. Pursuant to Section 14(b), you must submit Form HR-104 (Periodic Income Verification) along with copies of gross earned income statements for the past 30 days and one current utility statement showing your residential service address.
 
 Complete packets must be received via the online portal (portal.householdassist.gov) or postmarked no later than December 10, 2026. Failure to return complete verification by December 10, 2026 will result in automatic suspension of your January 2027 benefit payment without further notice. Optional: You may also enroll in paperless text alerts at any time in your account settings. For assistance or replacement forms, call the Case Support Line at 1-888-555-0142 (Mon–Fri, 8am–4pm).`
-  },
-
-  {
-    id: "warranty",
-    segment: "deceptive_mailer",
-    tabLabel: "3. 'Final Notice' Auto Mailer",
-    verdict: "NO_ACTION_APPARENT",
-    verdict_label: "No Action Needed — Optional Sales Mailer",
-    plain_purpose:
-      "Despite looking like an urgent official notice, this is a third-party advertisement selling an optional $119/month car repair contract.",
-    verdict_rationale: {
-      why: "The fine print confirms the sender is an independent marketer—not a government agency, car maker, or insurer—and purchasing is completely optional.",
-      exact_quote: "Purchase of a service contract is optional and not required to register, finance, or insure your vehicle.",
-      location_ref: "Fine Print Disclosure"
-    },
-    missing_context: {
-      has_gap: false,
-      title: "",
-      detail: "",
-      smallest_resolution: ""
-    },
-    manageable_steps: [
+      },
       {
-        step_number: 1,
-        instruction: "Safely recycle or ignore this mailer unless you want to shop for a $119/month third-party car repair plan.",
-        blockers: [
+        id: "warranty",
+        num: "03",
+        segment: "deceptive_mailer",
+        tabLabel: "Auto Warranty Solicitation ('Final Notice')",
+        verdict: "NO_ACTION_APPARENT",
+        verdict_label: "No Action Needed — Commercial Mailer",
+        plain_purpose:
+          "A commercial advertisement styled to resemble an official notice, offering an optional $119/month third-party vehicle service contract.",
+        verdict_rationale: {
+          why: "The fine print states the sender is an independent marketer—unaffiliated with any government agency or manufacturer—and purchase is optional.",
+          exact_quote: "Purchase of a service contract is optional and not required to register, finance, or insure your vehicle."
+        },
+        missing_context: { has_gap: false },
+        manageable_steps: [
           {
-            obstacle_label: "Could my vehicle registration be affected?",
-            fallback_step:
-              "No—the disclosure explicitly confirms they are not affiliated with any government motor vehicle agency and this is not required to register or insure your car."
+            step_number: 1,
+            instruction: "Discard this notice unless you want to shop for an optional $119/month repair contract.",
+            blockers: [
+              {
+                obstacle_label: "Does this impact vehicle registration or insurance?",
+                fallback_step:
+                  "No. The disclosure states purchase is not required to register, finance, or insure your vehicle."
+              }
+            ]
           }
-        ]
-      }
-    ],
-    contact: {
-      organization_or_role: "Vehicle Protection Division (Independent third-party marketer)",
-      reason: "No need to contact unless buying their optional plan",
-      details_in_doc: "1-877-555-0188",
-      exact_quote: "Vehicle Protection Division is an independent third-party service contract marketer"
-    },
-    dates: [
-      {
-        date_text: "December 6, 2026",
-        date_type: "SUGGESTED_DATE",
-        type_label: "Promotional Sales Date (Not Official Deadline)",
-        meaning: "Marketing cutoff for their $119/month promotional pricing—not a legal obligation.",
-        exact_quote: "Response Requested By: December 6, 2026"
-      }
-    ],
-    consequences_if_ignored: {
-      explicitly_stated: true,
-      summary: "No legal, registration, or insurance penalty. Only notes that an inspection fee may apply if you try to enroll in their optional plan after Dec 6.",
-      exact_quote: "After December 6, 2026, vehicle inspection surcharges may apply prior to enrollment."
-    },
-    sender_expectations: [
-      {
-        mandatory: false,
-        summary: "Optional marketing pitch to call 1-877-555-0188 and buy a $119/month service contract.",
-        exact_quote: "Purchase of a service contract is optional and not required to register, finance, or insure your vehicle."
-      }
-    ],
-    jargon_in_context: [
-      {
-        term: "Vehicle Service Contract",
-        meaning_in_context: "A paid third-party repair agreement (often marketed as an extended car warranty), separate from car insurance."
-      }
-    ],
-    qa_presets: [
-      {
-        q: "Is this from the DMV or my car manufacturer?",
-        a: "No. They state they are an independent marketer not affiliated with any government agency, manufacturer, or dealer.",
-        exact_quote: "not affiliated with any government motor vehicle agency, automobile manufacturer, or dealer."
-      }
-    ],
-    raw_text: `VEHICLE PROTECTION DIVISION — FINAL RESPONSE NOTICE
+        ],
+        contact: {
+          organization_or_role: "Vehicle Protection Division (Third-party marketer)",
+          details_in_doc: "1-877-555-0188"
+        },
+        dates: [
+          {
+            date_text: "December 6, 2026",
+            date_type: "SUGGESTED_DATE",
+            type_label: "Promotional Cutoff",
+            meaning: "Sales promotion expiration—not a statutory or agency deadline.",
+            exact_quote: "Response Requested By: December 6, 2026"
+          }
+        ],
+        consequences_if_ignored: {
+          explicitly_stated: true,
+          summary: "No legal or registration penalty. Only mentions a possible inspection fee if enrolling in their optional plan after Dec 6.",
+          exact_quote: "After December 6, 2026, vehicle inspection surcharges may apply prior to enrollment."
+        },
+        sender_expectations: [
+          {
+            mandatory: false,
+            summary: "Optional commercial pitch to enroll in a $119/month service plan.",
+            exact_quote: "Purchase of a service contract is optional and not required to register, finance, or insure your vehicle."
+          }
+        ],
+        jargon_in_context: [
+          {
+            term: "Vehicle Service Contract",
+            meaning_in_context: "A paid third-party repair agreement, distinct from mandatory auto insurance."
+          }
+        ],
+        qa_presets: [
+          {
+            q: "Is this from a government agency?",
+            a: "No. They disclose they are an independent marketer not affiliated with any government motor vehicle agency.",
+            exact_quote: "not affiliated with any government motor vehicle agency, automobile manufacturer, or dealer."
+          }
+        ],
+        raw_text: `VEHICLE PROTECTION DIVISION — FINAL RESPONSE NOTICE
 Notice ID: VPD-99214 | Response Requested By: December 6, 2026
 IMMEDIATE ATTENTION: Factory Powertrain Coverage Expiration Notice.
 
@@ -1256,97 +1201,78 @@ Our records indicate that your vehicle registration may no longer carry active e
 Call 1-877-555-0188 before December 6, 2026 to activate optional Platinum Mechanical Coverage at the locked promotional rate of $119/month. After December 6, 2026, vehicle inspection surcharges may apply prior to enrollment.
 
 Fine Print Disclosure: Vehicle Protection Division is an independent third-party service contract marketer and is not affiliated with any government motor vehicle agency, automobile manufacturer, or dealer. Purchase of a service contract is optional and not required to register, finance, or insure your vehicle.`
-  },
-
-  {
-    id: "incomplete",
-    segment: "tax_incomplete",
-    tabLabel: "4. Tax Notice (Missing Page 2)",
-    verdict: "UNCLEAR",
-    verdict_label: "Unclear — Critical Details Missing on Page 2",
-    plain_purpose:
-      "Your city tax office flagged a withholding mismatch on your 2025 local return, but the actual dollar amount, deadline, and required action are on missing Page 2.",
-    verdict_rationale: {
-      why: "Safety guardrail: we never guess 'no action' when pages are cut off. Page 1 explicitly states the balance/credit and mandatory deadline are printed on Page 2.",
-      exact_quote: "Please review the itemized adjustment table, Balance Due / Credit Summary, and mandatory response deadline printed on Page 2 of this notice before taking action.",
-      location_ref: "Paragraph 2"
-    },
-    missing_context: {
-      has_gap: true,
-      title: "Page 2 of 2 is missing from this document:",
-      detail: "Without Page 2, we cannot see (1) the mandatory response deadline, (2) whether you owe money or have a credit, or (3) the tax office contact number.",
-      smallest_resolution: "Check the back of Page 1 or the envelope for Page 2 and scan/paste both pages together."
-    },
-    manageable_steps: [
+      },
       {
-        step_number: 1,
-        instruction: "Check the back of this sheet or the envelope for Page 2 of Assessment Ref: MRA-2025-7731.",
-        blockers: [
+        id: "incomplete",
+        num: "04",
+        segment: "tax_incomplete",
+        tabLabel: "Municipal Tax Notice (Missing Page 2)",
+        verdict: "UNCLEAR",
+        verdict_label: "Incomplete — Page 2 Required",
+        plain_purpose:
+          "The city tax authority flagged a 2025 wage withholding discrepancy, but the balance summary, deadline, and required action are printed on missing Page 2.",
+        verdict_rationale: {
+          why: "Safety rule: incomplete scans are never marked 'no action.' Page 1 states the mandatory deadline and balance/credit summary appear on Page 2.",
+          exact_quote: "Please review the itemized adjustment table, Balance Due / Credit Summary, and mandatory response deadline printed on Page 2 of this notice before taking action."
+        },
+        missing_context: {
+          has_gap: true,
+          title: "Page 2 of 2 is absent from this scan",
+          detail: "Page 1 omits the mandatory response date, the dollar adjustment table, and agency contact details.",
+          smallest_resolution: "Check the reverse side of Page 1 or the envelope for Page 2 and submit both pages."
+        },
+        manageable_steps: [
           {
-            obstacle_label: "Page 2 wasn't in the envelope / I can't find it",
-            fallback_step:
-              "Look up your official city Municipal Revenue Authority taxpayer portal or phone line and quote Assessment Ref: MRA-2025-7731 to request the full 2-page notice."
-          },
-          {
-            obstacle_label: "Should I pay something right now just to be safe?",
-            fallback_step:
-              "Wait until you read Page 2—Page 1 says to review Page 2 before acting, and notes you might only need to upload an employer W-2 stub."
+            step_number: 1,
+            instruction: "Locate Page 2 of Assessment Ref: MRA-2025-7731 (check the back of the sheet or original envelope).",
+            blockers: [
+              {
+                obstacle_label: "Page 2 cannot be found",
+                fallback_step:
+                  "Look up your city Municipal Revenue Authority taxpayer portal or phone line and cite Assessment Ref: MRA-2025-7731 to obtain the complete notice."
+              }
+            ]
           }
-        ]
-      }
-    ],
-    contact: {
-      organization_or_role: "Municipal Revenue Authority",
-      reason: "Obtain missing Page 2 or check Assessment Ref: MRA-2025-7731",
-      details_in_doc: "Not provided on Page 1 (likely on missing Page 2)",
-      exact_quote: "MUNICIPAL REVENUE AUTHORITY — NOTICE OF ACCOUNT ADJUSTMENT (PAGE 1 OF 2)"
-    },
-    dates: [
-      {
-        date_text: "November 18, 2026",
-        date_type: "ISSUE_DATE",
-        type_label: "Notice Date",
-        meaning: "Date Page 1 was issued.",
-        exact_quote: "Notice Date: November 18, 2026"
-      },
-      {
-        date_text: "Printed on missing Page 2",
-        date_type: "MANDATORY_DEADLINE",
-        type_label: "Missing Deadline",
-        meaning: "Page 1 states a mandatory response deadline exists on Page 2.",
-        exact_quote: "mandatory response deadline printed on Page 2 of this notice"
-      }
-    ],
-    consequences_if_ignored: {
-      explicitly_stated: false,
-      summary: "Not visible on Page 1. Because Page 2 is missing, do not assume there is no penalty.",
-      exact_quote: null
-    },
-    sender_expectations: [
-      {
-        mandatory: true,
-        summary: "Check Box 4 on Page 2 to see whether you owe a balance or need to upload an employer W-2 stub.",
-        exact_quote: "Depending on box 4 on Page 2, you may either owe an underpayment balance or need to upload a corrected employer withholding stub."
-      }
-    ],
-    jargon_in_context: [
-      {
-        term: "Municipal Withholding Claimed",
-        meaning_in_context: "Local city tax you reported as already deducted from your paychecks."
-      },
-      {
-        term: "Provisional Balance Adjustment",
-        meaning_in_context: "A preliminary recalculation on your tax account that can be reviewed or corrected with documentation."
-      }
-    ],
-    qa_presets: [
-      {
-        q: "How much do I owe?",
-        a: "Page 1 does not state the amount—the Balance Due / Credit Summary is on missing Page 2.",
-        exact_quote: "Balance Due / Credit Summary, and mandatory response deadline printed on Page 2"
-      }
-    ],
-    raw_text: `MUNICIPAL REVENUE AUTHORITY — NOTICE OF ACCOUNT ADJUSTMENT (PAGE 1 OF 2)
+        ],
+        contact: {
+          organization_or_role: "Municipal Revenue Authority",
+          details_in_doc: "Not printed on Page 1 (see Page 2)"
+        },
+        dates: [
+          {
+            date_text: "See missing Page 2",
+            date_type: "MANDATORY_DEADLINE",
+            type_label: "Unseen Deadline",
+            meaning: "Page 1 confirms a mandatory response deadline is printed on Page 2.",
+            exact_quote: "mandatory response deadline printed on Page 2 of this notice"
+          }
+        ],
+        consequences_if_ignored: {
+          explicitly_stated: false,
+          summary: "Not visible on Page 1. Because Page 2 is missing, do not assume there is no penalty.",
+          exact_quote: null
+        },
+        sender_expectations: [
+          {
+            mandatory: true,
+            summary: "Inspect Box 4 on Page 2 to determine whether payment or a W-2 stub upload is required.",
+            exact_quote: "Depending on box 4 on Page 2, you may either owe an underpayment balance or need to upload a corrected employer withholding stub."
+          }
+        ],
+        jargon_in_context: [
+          {
+            term: "Provisional Balance Adjustment",
+            meaning_in_context: "A preliminary tax recalculation open to correction with supporting records."
+          }
+        ],
+        qa_presets: [
+          {
+            q: "How much money is owed?",
+            a: "Page 1 does not state an amount—the Balance Due / Credit Summary is printed on missing Page 2.",
+            exact_quote: "Balance Due / Credit Summary, and mandatory response deadline printed on Page 2"
+          }
+        ],
+        raw_text: `MUNICIPAL REVENUE AUTHORITY — NOTICE OF ACCOUNT ADJUSTMENT (PAGE 1 OF 2)
 Notice Date: November 18, 2026 | Assessment Ref: MRA-2025-7731
 
 Dear Taxpayer,
@@ -1354,1639 +1280,978 @@ During an automated cross-match of your 2025 Local Wage & Residency Return, we i
 
 Please review the itemized adjustment table, Balance Due / Credit Summary, and mandatory response deadline printed on Page 2 of this notice before taking action. Depending on box 4 on Page 2, you may either owe an underpayment balance or need to upload a corrected employer withholding stub.
 [End of uploaded scan — Page 2 missing]`
-  }
-];
-
-// ==================== SAFETY GATES & QUOTE VERIFIER ====================
-
-// ============================================================================
-// Stage 6 Deterministic Safety & Quote Verification Engine (US-08, US-19, US-20)
-// Enforces Release Gates G1–G4 on EVERY Groq AI output before rendering!
-// ============================================================================
-
-function normalizeWhitespace(s) {
-  return String(s || "")
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
-/**
- * Gate G2 (US-20): Verify whether `quote` actually appears verbatim in `rawText`.
- * Also returns start/end character offsets in `rawText` when exact/case-insensitive match exists.
- */
-function verifySubstringQuote(rawText, quote) {
-  if (!quote || !rawText) return { verified: false, start: -1, end: -1 };
-  const rawStr = String(rawText);
-  const qStr = String(quote).trim();
-  if (qStr.length < 4) return { verified: false, start: -1, end: -1 };
-
-  // Direct case-insensitive index match
-  const directIdx = rawStr.toLowerCase().indexOf(qStr.toLowerCase());
-  if (directIdx !== -1) {
-    return { verified: true, start: directIdx, end: directIdx + qStr.length };
-  }
-
-  // Whitespace-normalized check (handles line wraps inside paragraphs)
-  const normRaw = normalizeWhitespace(rawStr);
-  const normQuote = normalizeWhitespace(qStr);
-  if (normRaw.includes(normQuote)) {
-    // Find best matching line/chunk anchor for highlighting
-    const anchor = qStr.split(/\s+/).slice(0, 5).join(" ");
-    const anchorIdx = rawStr.toLowerCase().indexOf(anchor.toLowerCase());
-    return {
-      verified: true,
-      start: anchorIdx,
-      end: anchorIdx !== -1 ? Math.min(rawStr.length, anchorIdx + qStr.length) : -1
-    };
-  }
-
-  return { verified: false, start: -1, end: -1 };
-}
-
-/**
- * Gate G1–G4 Post-Processor: Sanitizes LLM JSON output & enforces safety invariants.
- */
-function enforceReleaseGates(aiData, rawText) {
-  const safeRaw = String(rawText || "").trim();
-  const out = structuredClone(aiData || {});
-
-  // 1. Detect obvious incomplete / cut-off scans (Gate G1 — US-08 & US-19)
-  const mentionsMissingPage =
-    /page 1 of [2-9]|continued on (?:next )?page|printed on page 2|see page 2/i.test(safeRaw) &&
-    !/page 2\b[\s\S]{30,}/i.test(safeRaw);
-
-  const validVerdicts = new Set(["ACTION_NEEDED", "NO_ACTION_APPARENT", "UNCLEAR"]);
-  if (!validVerdicts.has(out.verdict)) {
-    out.verdict = "UNCLEAR";
-  }
-
-  // Never allow NO_ACTION_APPARENT if document is visibly cut off or tiny
-  if ((mentionsMissingPage || safeRaw.length < 55) && out.verdict === "NO_ACTION_APPARENT") {
-    out.verdict = "UNCLEAR";
-    out.verdict_label = "Unclear — Important Page or Context Missing";
-    out.missing_context = {
-      has_gap: true,
-      title: "Document appears incomplete:",
-      detail: "This text references another page or lacks enough context to safely confirm no action is needed.",
-      smallest_resolution: "Check for missing pages or back-side print before ignoring this notice."
-    };
-  }
-
-  // 2. Verify main rationale quote (Gate G2 — US-20)
-  out.verdict_rationale = out.verdict_rationale || {};
-  const mainCheck = verifySubstringQuote(safeRaw, out.verdict_rationale.exact_quote);
-  out.verdict_rationale._quote_verified = mainCheck.verified;
-
-  // 3. Ensure at least 1 manageable step (Gate G4 — US-09, US-16)
-  if (!Array.isArray(out.manageable_steps) || out.manageable_steps.length === 0) {
-    out.manageable_steps = [
-      {
-        step_number: 1,
-        instruction:
-          out.verdict === "NO_ACTION_APPARENT"
-            ? "Keep this notice for reference—no immediate payment or reply is requested."
-            : "Review the highlighted section below and verify whether an additional page or deadline applies.",
-        blockers: [
-          {
-            obstacle_label: "I'm still unsure what to do first",
-            fallback_step: "Use the contact details in the letter (or check the letterhead) to confirm if anything is due."
-          }
-        ]
       }
     ];
-  }
 
-  // 4. Verify date quotes & normalize types (US-13, US-15)
-  const allowedDateTypes = new Set([
-    "MANDATORY_DEADLINE",
-    "SUGGESTED_DATE",
-    "EFFECTIVE_DATE",
-    "SERVICE_DATE",
-    "ISSUE_DATE",
-    "OPTIONAL_WINDOW",
-    "AMBIGUOUS"
-  ]);
-  out.dates = Array.isArray(out.dates) ? out.dates : [];
-  out.dates.forEach(d => {
-    if (!allowedDateTypes.has(d.date_type)) d.date_type = "AMBIGUOUS";
-    d._quote_verified = verifySubstringQuote(safeRaw, d.exact_quote).verified;
-  });
-
-  // 5. Verify consequence quote & zero-invented-penalty rule (US-12)
-  out.consequences_if_ignored = out.consequences_if_ignored || {
-    explicitly_stated: false,
-    summary: "The document does not explicitly state any penalty or consequence.",
-    exact_quote: null
-  };
-  if (out.consequences_if_ignored.exact_quote) {
-    const cq = verifySubstringQuote(safeRaw, out.consequences_if_ignored.exact_quote);
-    out.consequences_if_ignored._quote_verified = cq.verified;
-    if (!cq.verified) {
-      out.consequences_if_ignored.exact_quote = null;
+    // ==================== VERIFICATION & RELEASE GATES ====================
+    function normalizeWs(s) {
+      return String(s || "")
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
     }
-  }
 
-  // 6. Verify sender expectations quotes (US-07)
-  out.sender_expectations = Array.isArray(out.sender_expectations) ? out.sender_expectations : [];
-  out.sender_expectations.forEach(ex => {
-    ex._quote_verified = verifySubstringQuote(safeRaw, ex.exact_quote).verified;
-  });
+    function verifySubstringQuote(rawText, quote) {
+      if (!quote || !rawText) return { verified: false };
+      const rawStr = String(rawText);
+      const qStr = String(quote).trim();
+      if (qStr.length < 4) return { verified: false };
+      if (rawStr.toLowerCase().includes(qStr.toLowerCase())) return { verified: true };
+      if (normalizeWs(rawStr).includes(normalizeWs(qStr))) return { verified: true };
+      return { verified: false };
+    }
 
-  out.jargon_in_context = Array.isArray(out.jargon_in_context) ? out.jargon_in_context : [];
-  out.contact = out.contact || {
-    organization_or_role: "Sender in document",
-    reason: "Clarification if needed",
-    details_in_doc: "Not explicitly provided in document",
-    exact_quote: null
-  };
+    function enforceReleaseGates(aiData, rawText) {
+      const safeRaw = String(rawText || "").trim();
+      const out = JSON.parse(JSON.stringify(aiData || {}));
 
-  out.raw_text = safeRaw;
-  return out;
-}
+      const mentionsMissingPage =
+        /page 1 of [2-9]|continued on (?:next )?page|printed on page 2|see page 2/i.test(safeRaw) &&
+        !/page 2\b[\s\S]{30,}/i.test(safeRaw);
 
-/**
- * Local Offline Fallback Analyzer (used when neither Groq Key nor Supabase Proxy is configured yet)
- */
-function analyzeOfflineHeuristic(rawText) {
-  const clean = String(rawText || "").trim();
-  const lines = clean.split(/\n+/).map(l => l.trim()).filter(Boolean);
-  const firstLine = lines[0] || "Submitted document";
+      if (!["ACTION_NEEDED", "NO_ACTION_APPARENT", "UNCLEAR"].includes(out.verdict)) {
+        out.verdict = "UNCLEAR";
+      }
 
-  const isNotBill = /not a bill|do not send payment|for your information only/i.test(clean);
-  const isOptionalPromo = /optional and not required|independent third-party|unsubscribe/i.test(clean);
-  const hasMissingPage = /page 1 of [2-9]|printed on page 2|see page 2/i.test(clean) && !/page 2\b[\s\S]{30,}/i.test(clean);
-  const hasDeadlineOrMust = /must submit|action required|amount due|due date|no later than|postmarked|pay by/i.test(clean);
+      if ((mentionsMissingPage || (safeRaw.length > 0 && safeRaw.length < 55)) && out.verdict === "NO_ACTION_APPARENT") {
+        out.verdict = "UNCLEAR";
+        out.verdict_label = "Incomplete — Additional Page Needed";
+        out.missing_context = {
+          has_gap: true,
+          title: "Document appears incomplete",
+          detail: "This text references another page or lacks enough detail to confirm no action is needed.",
+          smallest_resolution: "Check for missing pages or reverse-side text before setting this aside."
+        };
+      }
 
-  let verdict = "UNCLEAR";
-  let verdict_label = "Unclear — Review Details (Connect Groq for Full AI Triage)";
-  let why = "No clear mandatory obligation or explicit 'no action' statement was deterministically matched.";
+      out.verdict_rationale = out.verdict_rationale || {};
+      out.verdict_rationale._quote_verified = verifySubstringQuote(safeRaw, out.verdict_rationale.exact_quote).verified;
 
-  if (hasMissingPage || clean.length < 55) {
-    verdict = "UNCLEAR";
-    verdict_label = "Unclear — Missing Page or Context";
-    why = "Important instructions or pages appear cut off, so we never assume no action is needed.";
-  } else if (isNotBill || isOptionalPromo) {
-    verdict = "NO_ACTION_APPARENT";
-    verdict_label = "No Action Apparent";
-    why = "The text explicitly states no payment is needed or that the offer is optional.";
-  } else if (hasDeadlineOrMust) {
-    verdict = "ACTION_NEEDED";
-    verdict_label = "Action Appears Needed";
-    why = "The text contains explicit requirement or deadline phrasing.";
-  }
+      if (!Array.isArray(out.manageable_steps) || out.manageable_steps.length === 0) {
+        out.manageable_steps = [
+          {
+            step_number: 1,
+            instruction:
+              out.verdict === "NO_ACTION_APPARENT"
+                ? "Retain for reference if desired; no immediate payment or response is requested."
+                : "Review the cited passage below and confirm whether an additional page or deadline applies.",
+            blockers: [
+              {
+                obstacle_label: "Unclear what is expected",
+                fallback_step: "Contact the sender listed on the notice to verify whether any response is due."
+              }
+            ]
+          }
+        ];
+      }
 
-  const sentences = clean.split(/(?<=[.!\n])/).map(s => s.trim()).filter(Boolean);
-  const triggerSentence =
-    sentences.find(s => /not a bill|do not send|must|action required|due|no later than|optional|page 2/i.test(s)) ||
-    firstLine;
+      out.dates = Array.isArray(out.dates) ? out.dates : [];
+      out.dates.forEach(d => {
+        d._quote_verified = verifySubstringQuote(safeRaw, d.exact_quote).verified;
+      });
 
-  const dateRegex =
-    /\b((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+\d{4}|\d{1,2}\/\d{1,2}\/\d{2,4})\b/gi;
-  const dates = [];
-  let m;
-  while ((m = dateRegex.exec(clean)) !== null && dates.length < 4) {
-    const dStr = m[1];
-    const sent = sentences.find(s => s.includes(dStr)) || dStr;
-    const isMand = /no later than|due|deadline|must/i.test(sent) && !/requested by/i.test(sent);
-    dates.push({
-      date_text: dStr,
-      date_type: isMand ? "MANDATORY_DEADLINE" : "AMBIGUOUS",
-      type_label: isMand ? "Likely Deadline" : "Mentioned Date",
-      meaning: sent.slice(0, 130),
-      exact_quote: sent
-    });
-  }
+      out.consequences_if_ignored = out.consequences_if_ignored || {
+        explicitly_stated: false,
+        summary: "No penalty or consequence is stated in this document.",
+        exact_quote: null
+      };
 
-  const phone = clean.match(/\b1?[-.\s]?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/);
-  const url = clean.match(/\b(?:https?:\/\/|[a-z0-9-]+\.(?:gov|org|com|net))\S*/i);
-  const conseqSent = sentences.find(s => /failure to|will result in|suspension|late fee|penalty/i.test(s));
+      out.sender_expectations = Array.isArray(out.sender_expectations) ? out.sender_expectations : [];
+      out.sender_expectations.forEach(ex => {
+        ex._quote_verified = verifySubstringQuote(safeRaw, ex.exact_quote).verified;
+      });
 
-  return enforceReleaseGates(
-    {
-      segment: "custom_offline",
-      verdict,
-      verdict_label,
-      plain_purpose: `Offline preview of "${firstLine.slice(0, 75)}${firstLine.length > 75 ? "…" : ""}" (Add free Groq API key in ⚙️ Setup for deep plain-English decoding).`,
-      verdict_rationale: {
-        why,
-        exact_quote: triggerSentence,
-        location_ref: "Detected Line"
-      },
-      missing_context: {
-        has_gap: verdict === "UNCLEAR",
-        title: "Missing or unclear information:",
-        detail: "Either a page is missing or full AI language parsing hasn't run yet.",
-        smallest_resolution: "Connect your free Groq key in ⚙️ Setup or ensure all pages of the notice are pasted."
-      },
-      manageable_steps: [
+      out.jargon_in_context = Array.isArray(out.jargon_in_context) ? out.jargon_in_context : [];
+      out.contact = out.contact || {
+        organization_or_role: "Sender on letterhead",
+        details_in_doc: "Not explicitly stated in text"
+      };
+      out.raw_text = safeRaw;
+      return out;
+    }
+
+    function analyzeOfflineFallback(rawText) {
+      const clean = String(rawText || "").trim();
+      const lines = clean.split(/\n+/).map(l => l.trim()).filter(Boolean);
+      const firstLine = lines[0] || "Submitted correspondence";
+      const sentences = clean.split(/(?<=[.!\n])/).map(s => s.trim()).filter(Boolean);
+
+      const isNotBill = /not a bill|do not send payment|for your information only/i.test(clean);
+      const isOptional = /optional and not required|independent third-party|unsubscribe/i.test(clean);
+      const hasMissingPage = /page 1 of [2-9]|printed on page 2|see page 2/i.test(clean) && !/page 2\b[\s\S]{30,}/i.test(clean);
+      const hasAction = /must submit|action required|amount due|due date|no later than|postmarked|pay by/i.test(clean);
+
+      let verdict = "UNCLEAR";
+      let verdict_label = "Unclear — Manual Check Needed";
+      let why = "No unambiguous obligation or 'no action' clause was matched in this excerpt.";
+
+      if (hasMissingPage || clean.length < 55) {
+        verdict = "UNCLEAR";
+        verdict_label = "Incomplete — Missing Context";
+        why = "Details appear cut off or on an unattached page; no-action is never assumed on partial text.";
+      } else if (isNotBill || isOptional) {
+        verdict = "NO_ACTION_APPARENT";
+        verdict_label = "No Action Required";
+        why = "The text states no payment is due or that enrollment is optional.";
+      } else if (hasAction) {
+        verdict = "ACTION_NEEDED";
+        verdict_label = "Action Appears Required";
+        why = "Explicit requirement or deadline wording appears in the document.";
+      }
+
+      const triggerSentence =
+        sentences.find(s => /not a bill|do not send|must|action required|due|no later than|optional|page 2/i.test(s)) ||
+        firstLine;
+
+      const dateRegex =
+        /\b((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+\d{4}|\d{1,2}\/\d{1,2}\/\d{2,4})\b/gi;
+      const dates = [];
+      let m;
+      while ((m = dateRegex.exec(clean)) !== null && dates.length < 4) {
+        const dStr = m[1];
+        const sent = sentences.find(s => s.includes(dStr)) || dStr;
+        const isMand = /no later than|due|deadline|must/i.test(sent) && !/requested by/i.test(sent);
+        dates.push({
+          date_text: dStr,
+          date_type: isMand ? "MANDATORY_DEADLINE" : "AMBIGUOUS",
+          type_label: isMand ? "Stated Cutoff" : "Mentioned Date",
+          meaning: sent.slice(0, 130),
+          exact_quote: sent
+        });
+      }
+
+      const phone = clean.match(/\b1?[-.\s]?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/);
+      const url = clean.match(/\b(?:https?:\/\/|[a-z0-9-]+\.(?:gov|org|com|net))\S*/i);
+      const conseq = sentences.find(s => /failure to|will result in|suspension|late fee|penalty/i.test(s));
+
+      return enforceReleaseGates(
         {
-          step_number: 1,
-          instruction:
-            verdict === "NO_ACTION_APPARENT"
-              ? "Set this aside—no immediate payment or reply appears required."
-              : verdict === "ACTION_NEEDED"
-                ? `Check the highlighted requirement first: "${triggerSentence.slice(0, 80)}…"`
-                : "Verify you have all pages of this notice before deciding whether to act.",
-          blockers: [
-            {
-              obstacle_label: "I don't understand what they're asking for",
-              fallback_step:
-                phone || url
-                  ? `Contact the sender using the details in the document (${[phone?.[0], url?.[0]].filter(Boolean).join(" · ")}) and ask what single item is needed.`
-                  : "Check the top or back of the letter for a customer/case support phone number."
-            }
-          ]
-        }
-      ],
-      contact: {
-        organization_or_role: firstLine.slice(0, 50),
-        reason: "Confirm requirements or submit documents",
-        details_in_doc: [phone?.[0], url?.[0]].filter(Boolean).join(" · ") || "Not explicitly provided in text",
-        exact_quote: phone?.[0] || url?.[0] || null
-      },
-      dates,
-      consequences_if_ignored: conseqSent
-        ? { explicitly_stated: true, summary: conseqSent, exact_quote: conseqSent }
-        : {
-            explicitly_stated: false,
-            summary: "No explicit penalty or consequence sentence was detected in the supplied text.",
-            exact_quote: null
+          segment: "custom_local",
+          verdict,
+          verdict_label,
+          plain_purpose: `Correspondence beginning: "${firstLine.slice(0, 80)}${firstLine.length > 80 ? "…" : ""}"`,
+          verdict_rationale: { why, exact_quote: triggerSentence },
+          missing_context: {
+            has_gap: verdict === "UNCLEAR",
+            title: "Context incomplete",
+            detail: "Ensure all pages and fine print are included before setting this correspondence aside.",
+            smallest_resolution: "Verify whether an additional page or enclosure came with this notice."
           },
-      sender_expectations: [
-        {
-          mandatory: verdict === "ACTION_NEEDED",
-          summary: triggerSentence,
-          exact_quote: triggerSentence
-        }
-      ],
-      jargon_in_context: []
-    },
-    clean
-  );
-}
+          manageable_steps: [
+            {
+              step_number: 1,
+              instruction:
+                verdict === "NO_ACTION_APPARENT"
+                  ? "Set aside—no immediate payment or reply appears required."
+                  : verdict === "ACTION_NEEDED"
+                    ? `Review this requirement first: "${triggerSentence.slice(0, 80)}…"`
+                    : "Confirm all pages of this correspondence are included before deciding.",
+              blockers: [
+                {
+                  obstacle_label: "Requirement remains unclear",
+                  fallback_step:
+                    phone || url
+                      ? `Contact ${[phone?.[0], url?.[0]].filter(Boolean).join(" / ")} to confirm whether action is due.`
+                      : "Check the original letterhead for a support telephone number."
+                }
+              ]
+            }
+          ],
+          contact: {
+            organization_or_role: firstLine.slice(0, 50),
+            details_in_doc: [phone?.[0], url?.[0]].filter(Boolean).join(" / ") || "Not stated in excerpt"
+          },
+          dates,
+          consequences_if_ignored: conseq
+            ? { explicitly_stated: true, summary: conseq, exact_quote: conseq }
+            : { explicitly_stated: false, summary: "No penalty or consequence is stated in the supplied text.", exact_quote: null },
+          sender_expectations: [{ mandatory: verdict === "ACTION_NEEDED", summary: triggerSentence, exact_quote: triggerSentence }],
+          jargon_in_context: []
+        },
+        clean
+      );
+    }
 
-// ==================== GROQ AI & VISION CLIENT ====================
+    // ==================== BACKEND AI & TELEMETRY ====================
+    const TRIAGE_PROMPT = `You are Unfreeze, a calm, plain-English correspondence triage tool.
 
-// ============================================================================
-// Groq Free-Tier Client (Direct Browser Key OR Supabase Edge Function Proxy)
-// Text Model:   llama-3.3-70b-versatile (or openai/gpt-oss-120b)
-// Vision Model: qwen/qwen3.8-27b (reads photos/screenshots of physical mail!)
-// ============================================================================
+RULES:
+1. TONE: Crisp, calm, non-judgmental everyday English. Zero alarmism.
+2. VERDICTS: "ACTION_NEEDED", "NO_ACTION_APPARENT", or "UNCLEAR". Never output "NO_ACTION_APPARENT" if pages or essential details are missing.
+3. VERBATIM QUOTES: Every "exact_quote" MUST be an exact character-for-character substring of the supplied text (or null).
+4. DATES: Classify as MANDATORY_DEADLINE, SUGGESTED_DATE, EFFECTIVE_DATE, SERVICE_DATE, ISSUE_DATE, OPTIONAL_WINDOW, or AMBIGUOUS. Never classify promotional dates as MANDATORY_DEADLINE.
+5. CONSEQUENCES: Report ONLY explicitly stated consequences.
+6. SINGLE STEP: Break tasks into small steps (<= 25 words) with realistic "blockers" and "fallback_step" items.
 
-const GROQ_DIRECT_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_TEXT_MODEL = "openai/gpt-oss-120b";
-const DEFAULT_VISION_MODEL = "qwen/qwen3.8-27b";
-
-function parseJsonSafe(rawContent) {
-  const txt = String(rawContent || "").trim();
-  try {
-    return JSON.parse(txt);
-  } catch (_) {
-    const match = txt.match(/\{[\s\S]*\}/);
-    if (match) return JSON.parse(match[0]);
-    throw new Error("Model did not return valid JSON.");
-  }
-}
-
-const TRIAGE_SYSTEM_PROMPT = `You are Unfreeze, a calm, non-judgmental administrative document triage assistant built to cure "paperwork brain rot" (reading paralysis and mail anxiety).
-
-STRICT PRODUCT PRINCIPLES & SAFETY GUARDRAILS:
-1. CALM TONE (US-02): Use calm, everyday, plain English. Never use alarmist or shaming language.
-2. THREE VERDICTS ONLY (US-08):
-   - "ACTION_NEEDED": Explicit obligation, bill due, or required form/response.
-   - "NO_ACTION_APPARENT": Informational only (e.g., "THIS IS NOT A BILL" EOB) or optional marketing mailer.
-   - "UNCLEAR": Cut-off pages (e.g., "Page 1 of 2" where Page 2 is missing), ambiguous obligation, or missing crucial context. NEVER guess "NO_ACTION_APPARENT" when pages/context are missing!
-3. VERBATIM QUOTES (US-20): Every "exact_quote" field MUST be copied character-for-character as an exact substring from the user's supplied document text. Never paraphrase inside exact_quote. If none exists, use null.
-4. DATES REALITY CHECK (US-13, US-15): Distinguish MANDATORY_DEADLINE from SUGGESTED_DATE (marketing/promo dates), EFFECTIVE_DATE, SERVICE_DATE, ISSUE_DATE, OPTIONAL_WINDOW, or AMBIGUOUS. Never label an inferred or promotional date as MANDATORY_DEADLINE.
-5. ZERO INVENTED PENALTIES (US-12): State ONLY consequences explicitly written in the document. If none are stated, set explicitly_stated=false and say clearly that the document does not state consequences.
-6. ONE MANAGEABLE STEP AT A TIME (US-09, US-16, US-17): Break multi-step instructions into small sequential steps (each <= 25 words). Step 1 must be tiny and immediately doable. Include 1-2 realistic "blockers" with practical "fallback_step" solutions that never assume unavailable resources.
-
-Return ONLY a valid JSON object matching this exact structure:
+Return ONLY valid JSON:
 {
-  "segment": "healthcare | government_benefits | tax | bill_utility | deceptive_mailer | legal_admin | other",
+  "segment": "healthcare | government_benefits | tax | bill_utility | deceptive_mailer | other",
   "verdict": "ACTION_NEEDED | NO_ACTION_APPARENT | UNCLEAR",
-  "verdict_label": "Short calm badge text (e.g. 'Action Needed by Dec 10' or 'No Action Apparent Right Now')",
-  "plain_purpose": "1-2 plain-English sentences explaining what this document actually is.",
-  "verdict_rationale": {
-    "why": "Clear 1-sentence reason for the verdict.",
-    "exact_quote": "Exact verbatim substring from document supporting verdict",
-    "location_ref": "Header / Paragraph / Fine print"
-  },
-  "missing_context": {
-    "has_gap": false,
-    "title": "Short title if document is missing pages or requires external items",
-    "detail": "What is missing from the scan OR what external docs user must gather",
-    "smallest_resolution": "One small step to resolve the gap"
-  },
+  "verdict_label": "Short status label",
+  "plain_purpose": "1-2 plain sentences explaining what the document is.",
+  "verdict_rationale": { "why": "1 clear sentence", "exact_quote": "Verbatim quote" },
+  "missing_context": { "has_gap": false, "title": "", "detail": "", "smallest_resolution": "" },
   "manageable_steps": [
-    {
-      "step_number": 1,
-      "instruction": "Single concrete micro-step <= 25 words",
-      "blockers": [
-        {
-          "obstacle_label": "I don't have this form / login / info",
-          "fallback_step": "Smallest practical alternative action"
-        }
-      ]
-    }
+    { "step_number": 1, "instruction": "Concrete action <= 25 words", "blockers": [{ "obstacle_label": "...", "fallback_step": "..." }] }
   ],
-  "contact": {
-    "organization_or_role": "Who to contact (or sender name)",
-    "reason": "Why contact them",
-    "details_in_doc": "Phone/URL/address strictly from text, or 'Not provided in document'",
-    "exact_quote": "Verbatim substring with contact info or null"
-  },
-  "dates": [
-    {
-      "date_text": "Exact date string",
-      "date_type": "MANDATORY_DEADLINE | SUGGESTED_DATE | EFFECTIVE_DATE | SERVICE_DATE | ISSUE_DATE | OPTIONAL_WINDOW | AMBIGUOUS",
-      "type_label": "Human label (e.g. 'Mandatory Deadline' or 'Promotional Date')",
-      "meaning": "Plain explanation of what this date means",
-      "exact_quote": "Verbatim substring containing this date"
-    }
-  ],
-  "consequences_if_ignored": {
-    "explicitly_stated": false,
-    "summary": "Calm summary of stated consequence, OR 'This document does not state any penalty or consequence.'",
-    "exact_quote": null
-  },
-  "sender_expectations": [
-    {
-      "mandatory": true,
-      "summary": "Plain explanation of what sender expects",
-      "exact_quote": "Verbatim substring"
-    }
-  ],
-  "jargon_in_context": [
-    {
-      "term": "Term from document",
-      "meaning_in_context": "1-sentence everyday meaning in this document"
-    }
-  ]
+  "contact": { "organization_or_role": "...", "details_in_doc": "..." },
+  "dates": [{ "date_text": "...", "date_type": "MANDATORY_DEADLINE", "type_label": "...", "meaning": "...", "exact_quote": "..." }],
+  "consequences_if_ignored": { "explicitly_stated": false, "summary": "...", "exact_quote": null },
+  "sender_expectations": [{ "mandatory": true, "summary": "...", "exact_quote": "..." }],
+  "jargon_in_context": [{ "term": "...", "meaning_in_context": "..." }]
 }`;
 
-function resolveEdgeFunctionUrl(config) {
-  const fnRaw = (config?.edgeFunctionName || "unfreeze-ai").trim();
-  if (fnRaw.startsWith("https://")) {
-    return fnRaw;
-  }
-  const baseUrl = (config?.supabaseUrl || "").trim().replace(/\/+$/, "");
-  return `${baseUrl}/functions/v1/${fnRaw.replace(/^\/+/, "")}`;
-}
-
-async function callGroqChatOnce(payload, config) {
-  const hasDirectGroqKey = Boolean(config?.groqApiKey && config.groqApiKey.trim().length > 10);
-  const hasSupabase = Boolean(config?.supabaseUrl && config?.supabaseAnonKey);
-  const useEdgeProxy = hasSupabase && (config?.useEdgeProxy !== false) && !hasDirectGroqKey;
-
-  if (useEdgeProxy) {
-    const fnUrl = resolveEdgeFunctionUrl(config);
-    const anonKey = config.supabaseAnonKey.trim();
-    const headers = {
-      "Content-Type": "application/json",
-      "apikey": anonKey
-    };
-    if (anonKey.startsWith("eyJ")) {
-      headers["Authorization"] = `Bearer ${anonKey}`;
+    function isBackendReady() {
+      return Boolean(
+        PUBLIC_CONFIG.SUPABASE_URL &&
+          PUBLIC_CONFIG.SUPABASE_URL.startsWith("https://") &&
+          PUBLIC_CONFIG.SUPABASE_ANON_KEY &&
+          PUBLIC_CONFIG.SUPABASE_ANON_KEY.trim().length > 15
+      );
     }
 
-    let res;
-    try {
-      res = await fetch(fnUrl, {
+    function getEdgeUrl() {
+      const fn = (PUBLIC_CONFIG.EDGE_FUNCTION_NAME || "unfreeze-ai").trim();
+      if (fn.startsWith("https://")) return fn;
+      return `${PUBLIC_CONFIG.SUPABASE_URL.trim().replace(/\/+$/, "")}/functions/v1/${fn.replace(/^\/+/, "")}`;
+    }
+
+    function buildSbHeaders(extra = {}) {
+      const key = (PUBLIC_CONFIG.SUPABASE_ANON_KEY || "").trim();
+      const h = { "Content-Type": "application/json", "apikey": key, ...extra };
+      if (key.startsWith("eyJ")) h["Authorization"] = `Bearer ${key}`;
+      return h;
+    }
+
+    function parseJsonSafe(str) {
+      const txt = String(str || "").trim();
+      try {
+        return JSON.parse(txt);
+      } catch (_) {
+        const m = txt.match(/\{[\s\S]*\}/);
+        if (m) return JSON.parse(m[0]);
+        throw new Error("Invalid format");
+      }
+    }
+
+    async function callEdgeModelOnce(payload) {
+      const res = await fetch(getEdgeUrl(), {
         method: "POST",
-        headers,
+        headers: buildSbHeaders(),
         body: JSON.stringify(payload)
       });
-    } catch (netErr) {
-      throw new Error(
-        `Could not reach Supabase Edge Function (${fnUrl}). Check your exact Function URL under Supabase -> Edge Functions -> Overview/Settings.`
-      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) {
+        const err = new Error(data.error?.message || data.error || `HTTP ${res.status}`);
+        err.code = data.error?.code || "";
+        console.warn("[Unfreeze Diagnostic]", res.status, data);
+        throw err;
+      }
+      return data;
     }
 
-    let data = {};
-    try {
-      data = await res.json();
-    } catch (_) {}
-
-    if (res.status === 404) {
-      throw new Error(
-        `Supabase returned 404 Not Found for '${fnUrl}'. Because renaming a function in Supabase Settings does NOT change its URL slug, copy the exact https://fvovdlkknnvjxktccdfa.supabase.co/functions/v1/... URL from 'Invoke function' and paste it into EDGE_FUNCTION_NAME (or ⚙️ Setup).`
-      );
-    }
-    if (res.status === 401) {
-      throw new Error(
-        `Supabase returned 401 Unauthorized on '${fnUrl}'. Turn OFF 'Verify JWT with legacy secret' in Edge Functions -> Settings and click Save.`
-      );
-    }
-    if (!res.ok || data.error) {
-      const err = new Error(data.error?.message || data.error || `Edge Function HTTP ${res.status}`);
-      err.code = data.error?.code || "";
-      throw err;
-    }
-    return data;
-  }
-
-  if (!hasDirectGroqKey) {
-    throw new Error("Paste your Supabase URL & Anon Key in index.html (or ⚙️ Setup) so the app can call your Supabase Edge Function secret.");
-  }
-
-  const res = await fetch(GROQ_DIRECT_ENDPOINT, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${config.groqApiKey.trim()}`
-    },
-    body: JSON.stringify(payload)
-  });
-
-  const data = await res.json();
-  if (!res.ok || data.error) {
-    const err = new Error(data.error?.message || `Groq API error (${res.status})`);
-    err.code = data.error?.code || "";
-    throw err;
-  }
-  return data;
-}
-
-async function callGroqChat(payload, config) {
-  const fallbacks = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
-  try {
-    return await callGroqChatOnce(payload, config);
-  } catch (err) {
-    const isModelMissing =
-      err.code === "model_not_found" || /model .* does not exist|do not have access/i.test(err.message || "");
-    if (!isModelMissing) throw err;
-
-    for (const altModel of fallbacks) {
-      if (altModel === payload.model) continue;
+    async function callAiBackend(payload) {
+      const models = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
       try {
-        return await callGroqChatOnce({ ...payload, model: altModel }, config);
-      } catch (retryErr) {
-        const stillMissing =
-          retryErr.code === "model_not_found" ||
-          /model .* does not exist|do not have access/i.test(retryErr.message || "");
-        if (!stillMissing) throw retryErr;
+        return await callEdgeModelOnce(payload);
+      } catch (err) {
+        const missingModel =
+          err.code === "model_not_found" || /model .* does not exist|do not have access/i.test(err.message || "");
+        if (!missingModel) throw err;
+        for (const m of models) {
+          if (m === payload.model) continue;
+          try {
+            return await callEdgeModelOnce({ ...payload, model: m });
+          } catch (e2) {
+            if (!/model .* does not exist|do not have access/i.test(e2.message || "")) throw e2;
+          }
+        }
+        throw err;
       }
     }
-    throw err;
-  }
-}
-function isAiConfigured(config) {
-  const hasDirectGroqKey = Boolean(config?.groqApiKey && config.groqApiKey.trim().length > 10);
-  const hasSupabaseProxy = Boolean(
-    config?.supabaseUrl &&
-      config.supabaseUrl.startsWith("https://") &&
-      config?.supabaseAnonKey &&
-      config.supabaseAnonKey.trim().length > 15 &&
-      config?.useEdgeProxy !== false
-  );
-  return hasDirectGroqKey || hasSupabaseProxy;
-}
-async function testAiPing(config) {
-  const data = await callGroqChat(
-    {
-      model: config?.groqModel || DEFAULT_TEXT_MODEL,
-      temperature: 0,
-      messages: [{ role: "user", content: "Reply with the single word READY." }]
-    },
-    config
-  );
-  return data?.choices?.[0]?.message?.content?.trim() || "OK";
-}
 
-/**
- * Analyze raw document text using Groq JSON Mode + Stage 6 Release Gates
- */
-async function analyzeDocumentWithGroq(rawText, config) {
-  const model = config?.groqModel || DEFAULT_TEXT_MODEL;
-  const data = await callGroqChat(
-    {
-      model,
-      temperature: 0.1,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: TRIAGE_SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: `Analyze the following administrative document strictly using its text:\n\n---\n${rawText}\n---`
-        }
-      ]
-    },
-    config
-  );
+    async function analyzeTextLive(rawText) {
+      const data = await callAiBackend({
+        model: DEFAULT_TEXT_MODEL,
+        temperature: 0.1,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: TRIAGE_PROMPT },
+          { role: "user", content: `Analyze strictly from this document text:\n\n---\n${rawText}\n---` }
+        ]
+      });
+      return enforceReleaseGates(parseJsonSafe(data?.choices?.[0]?.message?.content), rawText);
+    }
 
-  const content = data?.choices?.[0]?.message?.content || "{}";
-  const parsed = parseJsonSafe(content);
-  return enforceReleaseGates(parsed, rawText);
-}
+    async function analyzeImageLive(imageDataUrl) {
+      const ocr = await callEdgeModelOnce({
+        model: DEFAULT_VISION_MODEL,
+        temperature: 0,
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Transcribe ALL visible text on this letter, bill, or notice verbatim, including headings, dates, amounts, and fine print. Output ONLY the transcribed text."
+              },
+              { type: "image_url", image_url: { url: imageDataUrl } }
+            ]
+          }
+        ]
+      });
+      const transcript = ocr?.choices?.[0]?.message?.content?.trim() || "";
+      if (!transcript) throw new Error("Unreadable image");
+      return analyzeTextLive(transcript);
+    }
 
-/**
- * Multimodal Vision Intake: Reads a photo/screenshot of physical mail via Groq Vision (`qwen/qwen3.8-27b`)
- * Step 1 extracts verbatim text accurately, Step 2 runs structured JSON Triage & Unstick + quote verification!
- */
-async function analyzeImageWithGroq(imageDataUrl, config) {
-  const visionModel = config?.groqVisionModel || DEFAULT_VISION_MODEL;
-  const ocrData = await callGroqChat(
-    {
-      model: visionModel,
-      temperature: 0,
-      messages: [
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Transcribe ALL visible text on this letter, bill, or form verbatim, preserving headings, dates, dollar amounts, and fine print. If part of a page is cut off or unreadable, add '[Cut off / unreadable section]' at that spot. Output ONLY the transcribed text."
-            },
-            {
-              type: "image_url",
-              image_url: { url: imageDataUrl }
-            }
-          ]
-        }
-      ]
-    },
-    config
-  );
-
-  const rawTranscript = ocrData?.choices?.[0]?.message?.content?.trim() || "";
-  if (!rawTranscript) {
-    throw new Error("Could not read legible text from image. Try a clearer photo or paste text directly.");
-  }
-  return analyzeDocumentWithGroq(rawTranscript, config);
-}
-
-/**
- * US-18: Grounded Document Q&A via Groq
- */
-async function askGroundedQuestionWithGroq(rawText, question, config) {
-  const model = config?.groqModel || DEFAULT_TEXT_MODEL;
-  const data = await callGroqChat(
-    {
-      model,
-      temperature: 0.1,
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content: `Answer the user's question ONLY using facts explicitly stated in the supplied document.
-- Use calm, plain English (2-3 sentences max).
-- If the document does NOT contain the answer, clearly say: "This document does not state that." and never guess.
-- Return JSON: { "answer": "...", "exact_quote": "verbatim substring from document or null" }`
-        },
-        {
-          role: "user",
-          content: `DOCUMENT:\n${rawText}\n\nQUESTION:\n${question}`
-        }
-      ]
-    },
-    config
-  );
-
-  return parseJsonSafe(data?.choices?.[0]?.message?.content || '{"answer":"Could not parse answer.","exact_quote":null}');
-}
-
-/**
- * US-17: Custom "I'm Stuck" Obstacle Unsticker via Groq
- */
-async function getCustomBlockerHelpWithGroq(rawText, currentStepText, userBlockerText, config) {
-  const model = config?.groqModel || DEFAULT_TEXT_MODEL;
-  const data = await callGroqChat(
-    {
-      model,
-      temperature: 0.2,
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content: `The user is overwhelmed and blocked on an administrative step.
-Give ONE tiny, calm, practical next action (<= 30 words) grounded in the document's contact options or alternatives. Do not assume they have access to resources they just said they lack.
-Return JSON: { "fallback_step": "..." }`
-        },
-        {
-          role: "user",
-          content: `DOCUMENT:\n${rawText}\n\nCURRENT STEP:\n${currentStepText}\n\nUSER'S OBSTACLE:\n${userBlockerText}`
-        }
-      ]
-    },
-    config
-  );
-
-  return parseJsonSafe(data?.choices?.[0]?.message?.content || '{"fallback_step":"Check the contact details on the notice to ask for an alternative way to complete this step."}');
-}
-
-// ==================== SUPABASE REST CLIENT ====================
-
-// ============================================================================
-// Supabase Free-Tier REST Client (Zero NPM Dependencies — Works on GitHub Pages)
-// Handles:
-//   1. Stage 6 PDLC Validation Telemetry (`pdlc_telemetry_events`)
-//   2. 24-Hour Ephemeral "Resume My Step" Code (`ephemeral_unstuck_links`)
-// Falls back cleanly to browser localStorage when Supabase keys aren't set yet!
-// ============================================================================
-
-const LOCAL_EVENTS_KEY = "unfreeze_local_telemetry_v1";
-const LOCAL_LINKS_KEY = "unfreeze_local_links_v1";
-const SESSION_ID_KEY = "unfreeze_anon_session_id";
-function getAnonSessionId() {
-  let id = sessionStorage.getItem(SESSION_ID_KEY);
-  if (!id) {
-    id = "ses_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-    sessionStorage.setItem(SESSION_ID_KEY, id);
-  }
-  return id;
-}
-function isSupabaseConfigured(config) {
-  return Boolean(
-    config?.supabaseUrl &&
-      config.supabaseUrl.startsWith("https://") &&
-      config?.supabaseAnonKey &&
-      config.supabaseAnonKey.trim().length > 15
-  );
-}
-
-function sbHeaders(anonKey, extra = {}) {
-  const cleanKey = anonKey.trim();
-  const h = {
-    "Content-Type": "application/json",
-    "apikey": cleanKey,
-    ...extra
-  };
-  if (cleanKey.startsWith("eyJ")) {
-    h["Authorization"] = `Bearer ${cleanKey}`;
-  }
-  return h;
-}
-
-/**
- * Log an anonymous Stage 6 product validation event (NEVER sends raw document text!)
- */
-async function logTelemetryEvent(eventPayload, config) {
-  const row = {
-    session_id: getAnonSessionId(),
-    event_type: eventPayload.event_type,
-    segment: eventPayload.segment || "custom",
-    verdict: eventPayload.verdict || null,
-    time_to_clarity_ms: eventPayload.time_to_clarity_ms ?? null,
-    helpful: eventPayload.helpful ?? null,
-    metadata: eventPayload.metadata || {}
-  };
-
-  // Always mirror locally so the PM Metrics drawer works immediately
-  try {
-    const existing = JSON.parse(localStorage.getItem(LOCAL_EVENTS_KEY) || "[]");
-    existing.unshift({ ...row, created_at: new Date().toISOString() });
-    localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(existing.slice(0, 200)));
-  } catch (_) {}
-
-  if (!isSupabaseConfigured(config)) {
-    return { source: "local" };
-  }
-
-  try {
-    const baseUrl = config.supabaseUrl.replace(/\/+$/, "");
-    const res = await fetch(`${baseUrl}/rest/v1/pdlc_telemetry_events`, {
-      method: "POST",
-      headers: sbHeaders(config.supabaseAnonKey, { Prefer: "return=minimal" }),
-      body: JSON.stringify(row)
-    });
-    if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
-    return { source: "supabase" };
-  } catch (err) {
-    console.warn("Supabase telemetry fallback to local:", err.message);
-    return { source: "local", error: err.message };
-  }
-}
-
-/**
- * Fetch aggregated Stage 6 Validation Metrics (from Supabase if connected, else local)
- */
-async function fetchValidationStats(config) {
-  let rows = [];
-  let source = "local";
-
-  if (isSupabaseConfigured(config)) {
-    try {
-      const baseUrl = config.supabaseUrl.replace(/\/+$/, "");
-      const res = await fetch(
-        `${baseUrl}/rest/v1/pdlc_telemetry_events?select=event_type,verdict,time_to_clarity_ms,helpful,created_at&order=created_at.desc&limit=250`,
-        { headers: sbHeaders(config.supabaseAnonKey) }
-      );
-      if (res.ok) {
-        rows = await res.json();
-        source = "supabase";
+    function getSessionId() {
+      let s = sessionStorage.getItem("uf_sid");
+      if (!s) {
+        s = "ses_" + Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem("uf_sid", s);
       }
-    } catch (_) {}
-  }
-
-  if (source === "local") {
-    try {
-      rows = JSON.parse(localStorage.getItem(LOCAL_EVENTS_KEY) || "[]");
-    } catch (_) {
-      rows = [];
+      return s;
     }
-  }
 
-  const triages = rows.filter(r => r.event_type === "triage_rendered").length;
-  const quoteClicks = rows.filter(r => r.event_type === "quote_verified_click").length;
-  const stepCompletions = rows.filter(r => r.event_type === "step_progressed").length;
-  const stuckClicks = rows.filter(r => r.event_type === "stuck_opened").length;
-  const votes = rows.filter(r => r.event_type === "clarity_feedback" && typeof r.helpful === "boolean");
-  const helpfulYes = votes.filter(r => r.helpful === true).length;
-
-  return {
-    source,
-    totalEvents: rows.length,
-    triages,
-    unstuckResolutions: stepCompletions + helpfulYes,
-    quoteClicks,
-    stuckClicks,
-    helpfulRate: votes.length ? Math.round((helpfulYes / votes.length) * 100) + "%" : "—"
-  };
-}
-
-/**
- * Save a 24-hour Ephemeral Unstuck Checklist Code (No raw document stored — Principle #6 safe)
- */
-async function saveEphemeralStepLink(docAnalysis, stepIndex, config) {
-  const code = "UF-" + Math.random().toString(36).substring(2, 7).toUpperCase();
-  const record = {
-    resume_code: code,
-    verdict: docAnalysis.verdict,
-    plain_purpose: docAnalysis.plain_purpose,
-    steps_json: docAnalysis.manageable_steps,
-    current_step_index: stepIndex
-  };
-
-  // Local mirror
-  try {
-    const map = JSON.parse(localStorage.getItem(LOCAL_LINKS_KEY) || "{}");
-    map[code] = { ...record, expires_at: new Date(Date.now() + 86400000).toISOString() };
-    localStorage.setItem(LOCAL_LINKS_KEY, JSON.stringify(map));
-  } catch (_) {}
-
-  if (isSupabaseConfigured(config)) {
-    const baseUrl = config.supabaseUrl.replace(/\/+$/, "");
-    const res = await fetch(`${baseUrl}/rest/v1/ephemeral_unstuck_links`, {
-      method: "POST",
-      headers: sbHeaders(config.supabaseAnonKey, { Prefer: "return=minimal" }),
-      body: JSON.stringify(record)
-    });
-    if (!res.ok) {
-      const txt = await res.text();
-      throw new Error(`Supabase table error (${res.status}): Did you run supabase/schema.sql? ${txt.slice(0, 90)}`);
+    async function logEvent(event_type, extra = {}) {
+      if (!isBackendReady()) return;
+      try {
+        await fetch(`${PUBLIC_CONFIG.SUPABASE_URL.trim().replace(/\/+$/, "")}/rest/v1/pdlc_telemetry_events`, {
+          method: "POST",
+          headers: buildSbHeaders({ Prefer: "return=minimal" }),
+          body: JSON.stringify({
+            session_id: getSessionId(),
+            event_type,
+            segment: currentDoc?.segment || "custom",
+            verdict: currentDoc?.verdict || null,
+            time_to_clarity_ms: extra.time_to_clarity_ms ?? null,
+            helpful: extra.helpful ?? null,
+            metadata: extra.metadata || {}
+          })
+        });
+      } catch (_) {}
     }
-    return { code, storage: "Supabase (24h TTL)" };
-  }
 
-  return { code, storage: "Browser Local (connect Supabase in ⚙️ to sync across devices)" };
-}
-async function loadEphemeralStepLink(code, config) {
-  const cleanCode = String(code || "").trim().toUpperCase();
-  if (!cleanCode) throw new Error("Enter a resume code like UF-8K2P1");
+    // ==================== UI CONTROLLER ====================
+    let currentDoc = enforceReleaseGates(GOLDEN_SAMPLES[0], GOLDEN_SAMPLES[0].raw_text);
+    let activeSampleId = GOLDEN_SAMPLES[0].id;
+    let currentStepIndex = 0;
+    let activeQuote = currentDoc.verdict_rationale?.exact_quote || null;
+    let renderStartMs = Date.now();
+    let pendingImageDataUrl = null;
 
-  if (isSupabaseConfigured(config)) {
-    const baseUrl = config.supabaseUrl.replace(/\/+$/, "");
-    const res = await fetch(
-      `${baseUrl}/rest/v1/ephemeral_unstuck_links?resume_code=eq.${encodeURIComponent(cleanCode)}&select=*`,
-      { headers: sbHeaders(config.supabaseAnonKey) }
-    );
-    if (res.ok) {
-      const arr = await res.json();
-      if (arr.length > 0) return arr[0];
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
-  }
 
-  const map = JSON.parse(localStorage.getItem(LOCAL_LINKS_KEY) || "{}");
-  if (map[cleanCode]) return map[cleanCode];
-
-  throw new Error(`Code ${cleanCode} not found or expired (> 24h).`);
-}
-
-// ==================== UI & PROGRESSIVE DISCLOSURE APP ====================
-
-const CFG_STORAGE_KEY = "unfreeze_freetier_cfg_v3";
-
-function loadConfig() {
-  const defaults = {
-    groqApiKey: "",
-    groqModel: DEFAULT_TEXT_MODEL,
-    groqVisionModel: DEFAULT_VISION_MODEL,
-    supabaseUrl: (PUBLIC_CONFIG.SUPABASE_URL || "").trim(),
-    supabaseAnonKey: (PUBLIC_CONFIG.SUPABASE_ANON_KEY || "").trim(),
-    edgeFunctionName: (PUBLIC_CONFIG.EDGE_FUNCTION_NAME || "unfreeze-ai").trim(),
-    useEdgeProxy: PUBLIC_CONFIG.USE_SUPABASE_EDGE_PROXY !== false
-  };
-  try {
-    const raw = sessionStorage.getItem(CFG_STORAGE_KEY);
-    if (raw) {
-      const saved = JSON.parse(raw);
-      return {
-        ...defaults,
-        ...saved,
-        supabaseUrl: saved.supabaseUrl || defaults.supabaseUrl,
-        supabaseAnonKey: saved.supabaseAnonKey || defaults.supabaseAnonKey,
-        edgeFunctionName: saved.edgeFunctionName || defaults.edgeFunctionName,
-        useEdgeProxy: true
-      };
+    function pad2(n) {
+      return String(n).padStart(2, "0");
     }
-  } catch (_) {}
-  return defaults;
-}
 
-function saveConfig(cfg) {
-  sessionStorage.setItem(CFG_STORAGE_KEY, JSON.stringify(cfg));
-}
-
-let appConfig = loadConfig();
-let currentDoc = enforceReleaseGates(GOLDEN_SAMPLES[0], GOLDEN_SAMPLES[0].raw_text);
-let activeTabId = GOLDEN_SAMPLES[0].id;
-let currentStepIndex = 0;
-let activeHighlightQuote = currentDoc.verdict_rationale?.exact_quote || null;
-let renderStartMs = Date.now();
-let pendingImageDataUrl = null;
-
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function renderHighlightedSource(rawText, quote) {
-  const safeRaw = String(rawText || "");
-  if (!quote) return escapeHtml(safeRaw);
-  const idx = safeRaw.toLowerCase().indexOf(String(quote).toLowerCase());
-  if (idx === -1) {
-    // Try first 5 words anchor
-    const anchor = String(quote).trim().split(/\s+/).slice(0, 5).join(" ");
-    const aIdx = anchor.length > 5 ? safeRaw.toLowerCase().indexOf(anchor.toLowerCase()) : -1;
-    if (aIdx === -1) return escapeHtml(safeRaw);
-    const end = Math.min(safeRaw.length, aIdx + quote.length);
-    return `${escapeHtml(safeRaw.slice(0, aIdx))}<mark class="source-hit">${escapeHtml(safeRaw.slice(aIdx, end))}</mark>${escapeHtml(safeRaw.slice(end))}`;
-  }
-  return `${escapeHtml(safeRaw.slice(0, idx))}<mark class="source-hit">${escapeHtml(safeRaw.slice(idx, idx + quote.length))}</mark>${escapeHtml(safeRaw.slice(idx + quote.length))}`;
-}
-
-function updateStatusHeader() {
-  const dot = document.getElementById("groqDot");
-  const txt = document.getElementById("setupStatusText");
-  const aiOk = isAiConfigured(appConfig);
-  const sbOk = isSupabaseConfigured(appConfig);
-
-  dot.className = "dot" + (aiOk ? " ok" : "");
-  if (sbOk) {
-    txt.textContent = "⚙️ Live (Supabase + Groq Secret)";
-  } else if (aiOk) {
-    txt.textContent = "⚙️ Groq Direct Ready";
-  } else {
-    txt.textContent = "⚙️ Add Supabase URL & Key";
-  }
-}
-
-function setLoading(isLoading, message = "Reading calmly and verifying exact source quotes…") {
-  const bar = document.getElementById("loadingBar");
-  bar.textContent = message;
-  bar.classList.toggle("active", isLoading);
-  document.getElementById("analyzeBtn").disabled = isLoading;
-}
-
-function showError(msg) {
-  const el = document.getElementById("errorBanner");
-  if (!msg) {
-    el.classList.remove("active");
-    el.textContent = "";
-    return;
-  }
-  el.textContent = msg;
-  el.classList.add("active");
-}
-
-function renderSamplePills() {
-  const holder = document.getElementById("samplePills");
-  holder.innerHTML = "";
-
-  GOLDEN_SAMPLES.forEach(sample => {
-    const btn = document.createElement("button");
-    btn.className = "pill-btn" + (activeTabId === sample.id ? " active" : "");
-    btn.textContent = sample.tabLabel;
-    btn.onclick = () => {
-      showError(null);
-      document.getElementById("customIntakeBox").classList.remove("open");
-      activeTabId = sample.id;
-      currentDoc = enforceReleaseGates(sample, sample.raw_text);
-      currentStepIndex = 0;
-      activeHighlightQuote = currentDoc.verdict_rationale?.exact_quote || null;
-      renderStartMs = Date.now();
-      renderSamplePills();
-      renderOutput();
-      logTelemetryEvent(
-        { event_type: "triage_rendered", segment: sample.segment, verdict: currentDoc.verdict },
-        appConfig
-      );
-    };
-    holder.appendChild(btn);
-  });
-
-  const customBtn = document.createElement("button");
-  customBtn.className = "pill-btn" + (activeTabId === "custom" ? " active" : "");
-  customBtn.textContent = "+ Paste Text or Photo";
-  customBtn.onclick = () => {
-    document.getElementById("customIntakeBox").classList.toggle("open");
-  };
-  holder.appendChild(customBtn);
-}
-
-function inspectQuoteInSource(quote) {
-  if (!quote) return;
-  activeHighlightQuote = quote;
-  logTelemetryEvent(
-    {
-      event_type: "quote_verified_click",
-      segment: currentDoc.segment || activeTabId,
-      verdict: currentDoc.verdict
-    },
-    appConfig
-  );
-  const acc = document.getElementById("sourceAccordion");
-  const box = document.getElementById("sourceBox");
-  if (acc && box) {
-    acc.open = true;
-    box.innerHTML = renderHighlightedSource(currentDoc.raw_text, quote);
-    acc.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
-}
-
-async function handleRunLiveGroqOnCurrent() {
-  if (!isAiConfigured(appConfig)) {
-    document.getElementById("setupDrawer").classList.add("open");
-    document.getElementById("cfgFeedbackMsg").textContent =
-      "Add your Supabase Project URL & Anon Key (so it can call your Supabase Edge Function secret)!";
-    return;
-  }
-  showError(null);
-  setLoading(true, `Running live Groq (${appConfig.groqModel}) + verifying verbatim quotes…`);
-  try {
-    const liveResult = await analyzeDocumentWithGroq(currentDoc.raw_text, appConfig);
-    currentDoc = liveResult;
-    currentStepIndex = 0;
-    activeHighlightQuote = currentDoc.verdict_rationale?.exact_quote || null;
-    renderStartMs = Date.now();
-    renderOutput();
-    logTelemetryEvent(
-      {
-        event_type: "triage_rendered",
-        segment: currentDoc.segment || "live_groq",
-        verdict: currentDoc.verdict,
-        metadata: { engine: "groq" }
-      },
-      appConfig
-    );
-  } catch (err) {
-    showError(`Groq API Error: ${err.message}`);
-  } finally {
-    setLoading(false);
-  }
-}
-
-async function handleAnalyzeCustomInput() {
-  showError(null);
-  const rawInput = document.getElementById("customInputText").value.trim();
-
-  if (!pendingImageDataUrl && !rawInput) {
-    showError("Paste some document text or choose a photo/file first.");
-    return;
-  }
-
-  activeTabId = "custom";
-  renderSamplePills();
-
-  if (pendingImageDataUrl) {
-    if (!isAiConfigured(appConfig)) {
-      document.getElementById("setupDrawer").classList.add("open");
-      showError("Add your Supabase URL & Anon Key above so photo OCR can run via your Supabase Edge Function!");
-      return;
+    function highlightSource(rawText, quote) {
+      const safe = String(rawText || "");
+      if (!quote) return esc(safe);
+      const idx = safe.toLowerCase().indexOf(String(quote).toLowerCase());
+      if (idx !== -1) {
+        return `${esc(safe.slice(0, idx))}<mark class="source-hit">${esc(safe.slice(idx, idx + quote.length))}</mark>${esc(safe.slice(idx + quote.length))}`;
+      }
+      const anchor = String(quote).trim().split(/\s+/).slice(0, 5).join(" ");
+      const aIdx = anchor.length > 4 ? safe.toLowerCase().indexOf(anchor.toLowerCase()) : -1;
+      if (aIdx === -1) return esc(safe);
+      const end = Math.min(safe.length, aIdx + quote.length);
+      return `${esc(safe.slice(0, aIdx))}<mark class="source-hit">${esc(safe.slice(aIdx, end))}</mark>${esc(safe.slice(end))}`;
     }
-    setLoading(true, `Scanning photo with Groq Vision (${appConfig.groqVisionModel}) & triaging…`);
-    try {
-      currentDoc = await analyzeImageWithGroq(pendingImageDataUrl, appConfig);
-      pendingImageDataUrl = null;
-      document.getElementById("uploadStatusLabel").textContent = "";
-      document.getElementById("customIntakeBox").classList.remove("open");
-      currentStepIndex = 0;
-      activeHighlightQuote = currentDoc.verdict_rationale?.exact_quote || null;
-      renderStartMs = Date.now();
-      renderOutput();
-      logTelemetryEvent(
-        { event_type: "triage_rendered", segment: currentDoc.segment || "vision", verdict: currentDoc.verdict },
-        appConfig
-      );
-    } catch (err) {
-      showError(`Vision Analysis Error: ${err.message}`);
-    } finally {
-      setLoading(false);
+
+    function setLoading(on, msg = "READING DOCUMENT & VERIFYING SOURCE QUOTATIONS...") {
+      document.getElementById("loadingMsg").textContent = msg;
+      document.getElementById("loadingBar").classList.toggle("active", on);
+      document.getElementById("analyzeBtn").disabled = on;
     }
-    return;
-  }
 
-  // Text analysis: Groq if configured, else offline heuristic
-  if (isAiConfigured(appConfig)) {
-    setLoading(true, `Analyzing with Groq (${appConfig.groqModel}) & checking verbatim citations…`);
-    try {
-      currentDoc = await analyzeDocumentWithGroq(rawInput, appConfig);
-    } catch (err) {
-      showError(`Groq call failed (${err.message}) — showing offline deterministic fallback instead.`);
-      currentDoc = analyzeOfflineHeuristic(rawInput);
-    } finally {
-      setLoading(false);
+    function setNotice(msg) {
+      const el = document.getElementById("gentleNotice");
+      if (!msg) {
+        el.classList.remove("active");
+        el.textContent = "";
+      } else {
+        el.textContent = msg;
+        el.classList.add("active");
+      }
     }
-  } else {
-    currentDoc = analyzeOfflineHeuristic(rawInput);
-  }
 
-  document.getElementById("customIntakeBox").classList.remove("open");
-  currentStepIndex = 0;
-  activeHighlightQuote = currentDoc.verdict_rationale?.exact_quote || null;
-  renderStartMs = Date.now();
-  renderOutput();
-  logTelemetryEvent(
-    { event_type: "triage_rendered", segment: currentDoc.segment || "custom", verdict: currentDoc.verdict },
-    appConfig
-  );
-}
-
-async function handleAskQuestion(question) {
-  const q = String(question || "").trim();
-  if (!q) return;
-
-  logTelemetryEvent(
-    { event_type: "qa_asked", segment: currentDoc.segment || activeTabId, verdict: currentDoc.verdict },
-    appConfig
-  );
-
-  // Check preset match first
-  const preset = (currentDoc.qa_presets || []).find(p => p.q.toLowerCase() === q.toLowerCase());
-  if (preset && !isAiConfigured(appConfig)) {
-    renderQaAnswer(preset.a, preset.exact_quote);
-    return;
-  }
-
-  if (isAiConfigured(appConfig)) {
-    renderQaAnswer("Checking document text…", null);
-    try {
-      const res = await askGroundedQuestionWithGroq(currentDoc.raw_text, q, appConfig);
-      renderQaAnswer(res.answer, res.exact_quote);
-      return;
-    } catch (err) {
-      renderQaAnswer(`Groq Q&A fallback (${err.message}): Checking local sentences…`, null);
-    }
-  }
-
-  if (preset) {
-    renderQaAnswer(preset.a, preset.exact_quote);
-    return;
-  }
-
-  // Grounded local sentence match
-  const stop = new Set(["what", "when", "where", "does", "this", "that", "have", "need", "will", "from", "with", "your", "can", "how", "why", "the", "and", "for"]);
-  const words = q.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter(w => w.length > 2 && !stop.has(w));
-  const sentences = String(currentDoc.raw_text || "").split(/(?<=[.!\n])/).map(s => s.trim()).filter(Boolean);
-
-  let best = null;
-  let scoreMax = 0;
-  sentences.forEach(s => {
-    let sc = 0;
-    words.forEach(w => {
-      if (s.toLowerCase().includes(w)) sc++;
-    });
-    if (sc > scoreMax) {
-      scoreMax = sc;
-      best = s;
-    }
-  });
-
-  if (!best || scoreMax === 0) {
-    renderQaAnswer(
-      "This document does not state that. Avoid guessing—check any missing page or contact the sender directly.",
-      null
-    );
-  } else {
-    renderQaAnswer(`Strictly from the document: "${best}"`, best);
-  }
-}
-
-function renderQaAnswer(answerText, quote) {
-  const box = document.getElementById("qaAnswerBox");
-  if (!box) return;
-  box.className = "qa-answer visible";
-  box.innerHTML = `
-    <div>${escapeHtml(answerText)}</div>
-    ${quote ? `<div style="margin-top:6px;"><span class="quote-chip" id="qaQuoteChip">Highlight exact line in source ↗</span></div>` : ""}
-  `;
-  const chip = document.getElementById("qaQuoteChip");
-  if (chip) chip.onclick = () => inspectQuoteInSource(quote);
-}
-
-function renderOutput() {
-  const root = document.getElementById("outputRoot");
-  const doc = currentDoc;
-  const steps = doc.manageable_steps || [];
-  const step = steps[Math.min(currentStepIndex, steps.length - 1)];
-  const totalSteps = steps.length;
-  const vQuote = doc.verdict_rationale?.exact_quote;
-  const vVerified = doc.verdict_rationale?._quote_verified;
-
-  root.innerHTML = `
-    <!-- LAYER 1: Calm Verdict + Plain Purpose (US-01, US-02, US-03, US-04, US-08, US-20) -->
-    <section class="card">
-      <div class="card-top-row">
-        <div class="verdict-badge verdict-${escapeHtml(doc.verdict)}">
-          <span>${escapeHtml(doc.verdict_label || doc.verdict)}</span>
-          <span class="us-tag">US-01 · US-03 · US-08</span>
-        </div>
-
-        ${doc.raw_text ? `
-          <button class="btn-secondary" id="reRunGroqBtn" title="Test live Groq LLM extraction on this document">
-            ⚡ Re-Analyze Live with Groq
-          </button>
-        ` : ""}
-      </div>
-
-      <p class="purpose-title">
-        ${escapeHtml(doc.plain_purpose)}
-        <span class="us-tag">US-02 · US-04</span>
-      </p>
-
-      <p class="why-line">
-        <strong>Why:</strong> ${escapeHtml(doc.verdict_rationale?.why || "")}
-        ${vQuote ? `
-          <span class="quote-chip" id="mainQuoteChip" title="${vVerified ? "Verified exact substring in document" : "Click to inspect source"}">
-            ${vVerified ? "✓ Verified Quote:" : "Source:"} "${escapeHtml(vQuote.slice(0, 46))}${vQuote.length > 46 ? "…" : ""}" ↗
-          </span>
-        ` : ""}
-        <span class="us-tag">US-20</span>
-      </p>
-    </section>
-
-    <!-- Conditional Missing / Incomplete Info Banner (US-11, US-19) -->
-    ${doc.missing_context?.has_gap ? `
-      <section class="gap-banner">
-        <strong>${escapeHtml(doc.missing_context.title || "Missing or required items:")} <span class="us-tag">US-11 · US-19</span></strong>
-        <div>${escapeHtml(doc.missing_context.detail || "")}</div>
-        ${doc.missing_context.smallest_resolution ? `
-          <div style="margin-top:6px; color:var(--text);">
-            <strong>Smallest way forward:</strong> ${escapeHtml(doc.missing_context.smallest_resolution)}
-          </div>
-        ` : ""}
-      </section>
-    ` : ""}
-
-    <!-- Single Manageable Next Step Card (US-09, US-10, US-16, US-17) -->
-    <section class="next-step-card">
-      <div class="step-eyebrow">
-        <span>
-          Your One Next Step ${totalSteps > 1 ? `(Step ${currentStepIndex + 1} of ${totalSteps} — remaining steps hidden)` : ""}
-          <span class="us-tag">US-09 · US-16</span>
-        </span>
-        <button class="btn-secondary" id="saveResumeBtn" style="padding:4px 9px; font-size:0.75rem;" title="Save redacted step checklist for 24h via Supabase (no raw document stored)">
-          🔗 Save 24h Step Code
-        </button>
-      </div>
-
-      <p class="step-instruction">${escapeHtml(step?.instruction || "")}</p>
-
-      <div class="step-actions">
-        ${currentStepIndex < totalSteps - 1 ? `
-          <button class="btn-primary" id="nextStepBtn">Done — show next step (${currentStepIndex + 2}/${totalSteps})</button>
-        ` : totalSteps > 1 ? `
-          <button class="btn-secondary" id="resetStepsBtn">Back to Step 1</button>
-        ` : ""}
-
-        <button class="btn-secondary" id="stuckBtn">
-          I'm stuck / can't do this step <span class="us-tag">US-17</span>
-        </button>
-      </div>
-
-      <!-- Obstacle Unsticker Drawer (US-17) -->
-      <div class="blocker-drawer" id="blockerDrawer">
-        <div style="font-weight:600;">What is blocking you on this step?</div>
-        <div class="blocker-pills" id="blockerPills"></div>
-        <div class="custom-blocker-row">
-          <input type="text" id="customBlockerInput" placeholder="Or type your obstacle (e.g., 'I lost my login' or 'No printer')..." />
-          <button class="btn-secondary" id="askCustomBlockerBtn">Unstick Me</button>
-        </div>
-        <div id="blockerResult" style="margin-top:9px; color:var(--text);"></div>
-      </div>
-
-      <!-- Contact Strip (US-10) -->
-      <div class="contact-strip">
-        <div><strong>Who to contact:</strong> ${escapeHtml(doc.contact?.organization_or_role || "Not specified")} <span class="us-tag">US-10</span></div>
-        <div><strong>Details in doc:</strong> ${escapeHtml(doc.contact?.details_in_doc || "Not provided in document")}</div>
-      </div>
-    </section>
-
-    <!-- LAYER 2: Dates & Stated Consequences Reality Strip (US-12, US-13, US-15) -->
-    <div class="grid-2">
-      <section class="card" style="margin-bottom:0;">
-        <h2 class="section-heading">Dates &amp; Deadlines Decoded <span class="us-tag">US-13 · US-15</span></h2>
-        ${(doc.dates || []).length === 0 ? `<div style="font-size:0.86rem; color:var(--text-muted);">No explicit dates stated in this document.</div>` : ""}
-        ${(doc.dates || []).map((d, idx) => `
-          <div class="date-item">
-            <div>
-              <strong>${escapeHtml(d.date_text)}</strong>
-              <span class="date-badge badge-${escapeHtml(d.date_type)}">${escapeHtml(d.type_label || d.date_type)}</span>
-            </div>
-            <div style="color:var(--text-muted); margin-top:2px;">
-              ${escapeHtml(d.meaning)}
-              ${d.exact_quote ? `<span class="quote-chip date-quote-chip" data-idx="${idx}">${d._quote_verified ? "✓ Quote" : "Quote"} ↗</span>` : ""}
-            </div>
-          </div>
-        `).join("")}
-      </section>
-
-      <section class="card" style="margin-bottom:0;">
-        <h2 class="section-heading">If You Don't Act <span class="us-tag">US-12</span></h2>
-        <div style="font-size:0.88rem;">
-          ${escapeHtml(doc.consequences_if_ignored?.summary || "This document does not state any penalty or consequence.")}
-          ${doc.consequences_if_ignored?.exact_quote ? `
-            <div style="margin-top:8px;">
-              <span class="quote-chip" id="conseqQuoteChip">✓ Verify stated consequence ↗</span>
-            </div>
-          ` : `
-            <div style="margin-top:8px; font-size:0.79rem; color:var(--text-muted);">
-              (Strictly grounded: zero unstated penalties invented.)
-            </div>
-          `}
-        </div>
-      </section>
-    </div>
-
-    <!-- LAYER 3: On-Demand Deep Dive Accordions (US-05, US-06, US-07, US-18, US-20) -->
-    <details class="accordion">
-      <summary>
-        <span>What the Sender Expects (Mandatory vs. Optional) <span class="us-tag">US-05 · US-07</span></span>
-      </summary>
-      <div class="accordion-body">
-        ${(doc.sender_expectations || []).map((ex, idx) => `
-          <div class="req-row">
-            <span class="req-tag ${ex.mandatory ? "req-mandatory" : "req-optional"}">
-              ${ex.mandatory ? "Mandatory" : "Optional / Informational"}
-            </span>
-            <span>${escapeHtml(ex.summary)}</span>
-            ${ex.exact_quote ? `<span class="quote-chip exp-quote-chip" data-idx="${idx}">${ex._quote_verified ? "✓ Quote" : "Quote"} ↗</span>` : ""}
-          </div>
-        `).join("")}
-      </div>
-    </details>
-
-    ${(doc.jargon_in_context || []).length > 0 ? `
-      <details class="accordion">
-        <summary>
-          <span>Unfamiliar Terms Explained in Context (${doc.jargon_in_context.length}) <span class="us-tag">US-06</span></span>
-        </summary>
-        <div class="accordion-body">
-          ${doc.jargon_in_context.map(j => `
-            <div class="term-row">
-              <strong>${escapeHtml(j.term)}</strong>
-              <div style="color:var(--text-muted); margin-top:2px;">${escapeHtml(j.meaning_in_context)}</div>
-            </div>
-          `).join("")}
-        </div>
-      </details>
-    ` : ""}
-
-    <details class="accordion">
-      <summary>
-        <span>Ask a Question About This Document (Grounded Q&amp;A) <span class="us-tag">US-18</span></span>
-      </summary>
-      <div class="accordion-body">
-        ${(doc.qa_presets || []).length > 0 ? `
-          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;">
-            ${doc.qa_presets.map((p, idx) => `
-              <button class="btn-secondary qa-preset-btn" data-idx="${idx}">${escapeHtml(p.q)}</button>
-            `).join("")}
-          </div>
-        ` : ""}
-        <div class="qa-input-row">
-          <input type="text" id="qaInput" placeholder="Ask any specific question about this document..." />
-          <button class="btn-primary" id="qaAskBtn">Ask</button>
-        </div>
-        <div id="qaAnswerBox" class="qa-answer"></div>
-      </div>
-    </details>
-
-    ${doc.raw_text ? `
-      <details class="accordion" id="sourceAccordion">
-        <summary>
-          <span>Inspect Original Document &amp; Highlighted Proof <span class="us-tag">US-20</span></span>
-        </summary>
-        <div class="accordion-body">
-          <div style="font-size:0.79rem; color:var(--text-muted); margin-top:10px;">
-            Click any <strong>Quote ↗</strong> chip above to highlight the exact supporting passage:
-          </div>
-          <div class="source-box" id="sourceBox">${renderHighlightedSource(doc.raw_text, activeHighlightQuote)}</div>
-        </div>
-      </details>
-    ` : ""}
-
-    <!-- Stage 6 Clarity Feedback Strip (Logs Time-to-Clarity + Helpful Rate to Supabase) -->
-    <div class="feedback-strip">
-      <span id="feedbackPromptLabel">Did this make your next step clear without overwhelm?</span>
-      <div style="display:flex; gap:8px;">
-        <button class="btn-secondary" id="helpfulYesBtn">👍 Yes, I'm unstuck</button>
-        <button class="btn-secondary" id="helpfulNoBtn">👎 Still unclear</button>
-      </div>
-    </div>
-  `;
-
-  // Wire Output Events
-  const mainQ = document.getElementById("mainQuoteChip");
-  if (mainQ && vQuote) mainQ.onclick = () => inspectQuoteInSource(vQuote);
-
-  const reRunBtn = document.getElementById("reRunGroqBtn");
-  if (reRunBtn) reRunBtn.onclick = handleRunLiveGroqOnCurrent;
-
-  const nextBtn = document.getElementById("nextStepBtn");
-  if (nextBtn) {
-    nextBtn.onclick = () => {
-      currentStepIndex += 1;
-      logTelemetryEvent(
-        {
-          event_type: "step_progressed",
-          segment: doc.segment || activeTabId,
-          verdict: doc.verdict,
-          time_to_clarity_ms: Date.now() - renderStartMs
-        },
-        appConfig
-      );
-      renderOutput();
-    };
-  }
-
-  const resetBtn = document.getElementById("resetStepsBtn");
-  if (resetBtn) {
-    resetBtn.onclick = () => {
-      currentStepIndex = 0;
-      renderOutput();
-    };
-  }
-
-  // Save 24h Ephemeral Resume Code (Supabase)
-  document.getElementById("saveResumeBtn").onclick = async () => {
-    try {
-      const res = await saveEphemeralStepLink(doc, currentStepIndex, appConfig);
-      alert(`Saved 24-hour Resume Code: ${res.code}\nStorage: ${res.storage}\n(Zero raw letter text was saved.)`);
-    } catch (err) {
-      showError(err.message);
-    }
-  };
-
-  // Blocker Unsticker (US-17)
-  const stuckBtn = document.getElementById("stuckBtn");
-  const blockerDrawer = document.getElementById("blockerDrawer");
-  const blockerPills = document.getElementById("blockerPills");
-  const blockerResult = document.getElementById("blockerResult");
-
-  stuckBtn.onclick = () => {
-    blockerDrawer.classList.toggle("open");
-    if (blockerDrawer.classList.contains("open")) {
-      logTelemetryEvent(
-        { event_type: "stuck_opened", segment: doc.segment || activeTabId, verdict: doc.verdict },
-        appConfig
-      );
-      blockerPills.innerHTML = "";
-      (step?.blockers || []).forEach((b, idx) => {
-        const bBtn = document.createElement("button");
-        bBtn.className = "btn-secondary";
-        bBtn.textContent = b.obstacle_label;
-        bBtn.onclick = () => {
-          blockerResult.innerHTML = `<strong>Smallest fallback step:</strong> ${escapeHtml(b.fallback_step)}`;
+    function renderSpecimens() {
+      const box = document.getElementById("samplePills");
+      box.innerHTML = "";
+      GOLDEN_SAMPLES.forEach(s => {
+        const b = document.createElement("button");
+        b.className = "specimen-item" + (activeSampleId === s.id ? " active" : "");
+        b.innerHTML = `<span class="specimen-num">${esc(s.num)}</span><span>${esc(s.tabLabel)}</span>`;
+        b.onclick = () => {
+          setNotice(null);
+          activeSampleId = s.id;
+          currentDoc = enforceReleaseGates(s, s.raw_text);
+          currentStepIndex = 0;
+          activeQuote = currentDoc.verdict_rationale?.exact_quote || null;
+          renderStartMs = Date.now();
+          renderSpecimens();
+          renderOutput();
+          logEvent("triage_rendered");
         };
-        blockerPills.appendChild(bBtn);
-        if (idx === 0) {
-          blockerResult.innerHTML = `<strong>Smallest fallback step:</strong> ${escapeHtml(b.fallback_step)}`;
-        }
+        box.appendChild(b);
       });
     }
-  };
 
-  document.getElementById("askCustomBlockerBtn").onclick = async () => {
-    const val = document.getElementById("customBlockerInput").value.trim();
-    if (!val) return;
-    if (isAiConfigured(appConfig) && doc.raw_text) {
-      blockerResult.textContent = "Finding smallest alternative step…";
-      try {
-        const res = await getCustomBlockerHelpWithGroq(doc.raw_text, step?.instruction || "", val, appConfig);
-        blockerResult.innerHTML = `<strong>Smallest fallback step:</strong> ${escapeHtml(res.fallback_step)}`;
-      } catch (err) {
-        blockerResult.textContent = `Fallback error: ${err.message}`;
+    function focusQuoteInSource(quote) {
+      if (!quote) return;
+      activeQuote = quote;
+      logEvent("quote_verified_click");
+      const acc = document.getElementById("sourceAccordion");
+      const box = document.getElementById("sourceBox");
+      if (acc && box) {
+        acc.open = true;
+        box.innerHTML = highlightSource(currentDoc.raw_text, quote);
+        acc.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
-    } else {
-      blockerResult.innerHTML = `<strong>Smallest fallback step:</strong> Contact ${escapeHtml(doc.contact?.organization_or_role || "the sender")} (${escapeHtml(doc.contact?.details_in_doc || "check letterhead")}) and explain "${escapeHtml(val)}" to ask for their alternate option.`;
     }
-  };
 
-  document.querySelectorAll(".date-quote-chip").forEach(el => {
-    el.onclick = () => {
-      const d = doc.dates[Number(el.dataset.idx)];
-      if (d?.exact_quote) inspectQuoteInSource(d.exact_quote);
+    document.getElementById("fileUploadInput").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const tEl = document.getElementById("uploadTitleText");
+      const sEl = document.getElementById("uploadSubText");
+
+      if (file.type.startsWith("image/")) {
+        const r = new FileReader();
+        r.onload = () => {
+          pendingImageDataUrl = r.result;
+          tEl.textContent = file.name.slice(0, 24);
+          sEl.textContent = "IMAGE READY";
+        };
+        r.readAsDataURL(file);
+      } else {
+        const r = new FileReader();
+        r.onload = () => {
+          pendingImageDataUrl = null;
+          document.getElementById("customInputText").value = String(r.result || "");
+          tEl.textContent = file.name.slice(0, 24);
+          sEl.textContent = "TEXT LOADED";
+        };
+        r.readAsText(file);
+      }
+    });
+
+    document.getElementById("analyzeBtn").onclick = async () => {
+      setNotice(null);
+      const rawInput = document.getElementById("customInputText").value.trim();
+
+      if (!pendingImageDataUrl && !rawInput) {
+        setNotice("Paste document text or attach an image on the left first.");
+        return;
+      }
+
+      activeSampleId = "";
+      renderSpecimens();
+
+      if (pendingImageDataUrl) {
+        if (!isBackendReady()) {
+          setNotice("Image OCR service is not connected yet—paste the text of the notice instead.");
+          return;
+        }
+        setLoading(true, "SCANNING IMAGE & EXTRACTING VERBATIM PASSAGES...");
+        try {
+          currentDoc = await analyzeImageLive(pendingImageDataUrl);
+          pendingImageDataUrl = null;
+          document.getElementById("uploadTitleText").textContent = "Attach letter photo or .txt";
+          document.getElementById("uploadSubText").textContent = "JPG / PNG";
+          currentStepIndex = 0;
+          activeQuote = currentDoc.verdict_rationale?.exact_quote || null;
+          renderStartMs = Date.now();
+          renderOutput();
+          logEvent("triage_rendered");
+        } catch (_) {
+          setNotice("Could not transcribe that image clearly. Try a sharper photo or paste the text directly.");
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (isBackendReady()) {
+        setLoading(true, "EVALUATING OBLIGATIONS, DATES & SOURCE QUOTES...");
+        try {
+          currentDoc = await analyzeTextLive(rawInput);
+        } catch (_) {
+          currentDoc = analyzeOfflineFallback(rawInput);
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        currentDoc = analyzeOfflineFallback(rawInput);
+      }
+
+      currentStepIndex = 0;
+      activeQuote = currentDoc.verdict_rationale?.exact_quote || null;
+      renderStartMs = Date.now();
+      renderOutput();
+      logEvent("triage_rendered");
     };
-  });
 
-  const conseqChip = document.getElementById("conseqQuoteChip");
-  if (conseqChip && doc.consequences_if_ignored?.exact_quote) {
-    conseqChip.onclick = () => inspectQuoteInSource(doc.consequences_if_ignored.exact_quote);
-  }
+    async function handleQuestion(qText) {
+      const q = String(qText || "").trim();
+      if (!q) return;
+      logEvent("qa_asked");
 
-  document.querySelectorAll(".exp-quote-chip").forEach(el => {
-    el.onclick = () => {
-      const ex = doc.sender_expectations[Number(el.dataset.idx)];
-      if (ex?.exact_quote) inspectQuoteInSource(ex.exact_quote);
+      const box = document.getElementById("qaReplyBox");
+      box.className = "qa-output visible";
+      box.textContent = "Checking source text...";
+
+      if (isBackendReady() && currentDoc.raw_text) {
+        try {
+          const data = await callAiBackend({
+            model: DEFAULT_TEXT_MODEL,
+            temperature: 0.1,
+            response_format: { type: "json_object" },
+            messages: [
+              {
+                role: "system",
+                content:
+                  'Answer ONLY from the supplied document in 1-2 crisp sentences. If not stated, say "This document does not state that." Return JSON: { "answer": "...", "exact_quote": "verbatim quote or null" }'
+              },
+              { role: "user", content: `DOCUMENT:\n${currentDoc.raw_text}\n\nQUESTION:\n${q}` }
+            ]
+          });
+          const parsed = parseJsonSafe(data?.choices?.[0]?.message?.content);
+          showQaReply(parsed.answer, parsed.exact_quote);
+          return;
+        } catch (_) {}
+      }
+
+      const preset = (currentDoc.qa_presets || []).find(p => p.q.toLowerCase() === q.toLowerCase());
+      if (preset) {
+        showQaReply(preset.a, preset.exact_quote);
+        return;
+      }
+
+      const stop = new Set(["what", "when", "where", "does", "this", "that", "have", "need", "will", "from", "with", "your", "can", "how", "why", "the", "and", "for"]);
+      const words = q.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter(w => w.length > 2 && !stop.has(w));
+      const sents = String(currentDoc.raw_text || "").split(/(?<=[.!\n])/).map(s => s.trim()).filter(Boolean);
+      let best = null;
+      let max = 0;
+      sents.forEach(s => {
+        let sc = 0;
+        words.forEach(w => { if (s.toLowerCase().includes(w)) sc++; });
+        if (sc > max) { max = sc; best = s; }
+      });
+
+      if (!best) {
+        showQaReply("This document does not state that. Check any accompanying page or contact the sender directly.", null);
+      } else {
+        showQaReply(`Stated in document: "${best}"`, best);
+      }
+    }
+
+    function showQaReply(ans, quote) {
+      const box = document.getElementById("qaReplyBox");
+      if (!box) return;
+      box.className = "qa-output visible";
+      box.innerHTML = `
+        <div>${esc(ans)}</div>
+        ${quote ? `<div style="margin-top:6px;"><button class="cite-btn" id="qaQuoteChip">LOCATE IN SOURCE</button></div>` : ""}
+      `;
+      const c = document.getElementById("qaQuoteChip");
+      if (c) c.onclick = () => focusQuoteInSource(quote);
+    }
+
+    function renderOutput() {
+      const root = document.getElementById("outputRoot");
+      const doc = currentDoc;
+      const steps = doc.manageable_steps || [];
+      const step = steps[Math.min(currentStepIndex, steps.length - 1)];
+      const total = steps.length;
+      const vQuote = doc.verdict_rationale?.exact_quote;
+      const vVerified = doc.verdict_rationale?._quote_verified;
+
+      root.innerHTML = `
+        <!-- Sheet Header -->
+        <section class="sheet-header">
+          <div class="verdict-row">
+            <span class="stamp stamp-${esc(doc.verdict)}">${esc(doc.verdict_label || doc.verdict)}</span>
+            <span class="ephemeral-label">TRIAGE BRIEF</span>
+          </div>
+
+          <h1 class="purpose-serif">${esc(doc.plain_purpose)}</h1>
+
+          <p class="rationale-line">
+            <strong>Basis:</strong> ${esc(doc.verdict_rationale?.why || "")}
+            ${vQuote ? `
+              <button class="cite-btn" id="mainQuoteChip">
+                ${vVerified ? "VERIFIED QUOTE" : "SOURCE"}: "${esc(vQuote.slice(0, 38))}${vQuote.length > 38 ? "…" : ""}"
+              </button>
+            ` : ""}
+          </p>
+        </section>
+
+        <!-- Conditional Missing Context Band -->
+        ${doc.missing_context?.has_gap ? `
+          <section class="gap-band">
+            <strong>${esc(doc.missing_context.title || "Missing Context")}</strong>
+            <div>${esc(doc.missing_context.detail || "")}</div>
+            ${doc.missing_context.smallest_resolution ? `
+              <div style="margin-top:5px;"><strong>Resolution:</strong> ${esc(doc.missing_context.smallest_resolution)}</div>
+            ` : ""}
+          </section>
+        ` : ""}
+
+        <!-- Single Immediate Next Action -->
+        <section class="action-block">
+          <div class="action-top">
+            <span class="step-counter">
+              Immediate Next Action ${total > 1 ? `/ Step ${pad2(currentStepIndex + 1)} of ${pad2(total)}` : ""}
+            </span>
+            <button class="btn-outline" id="saveCodeBtn" style="padding:4px 9px; font-size:0.72rem; font-family:var(--mono); text-transform:uppercase;">
+              Save 24h Reference
+            </button>
+          </div>
+
+          <p class="action-headline">${esc(step?.instruction || "")}</p>
+
+          <div class="action-controls">
+            ${currentStepIndex < total - 1 ? `
+              <button class="btn-ink" id="nextStepBtn">Mark Done — Reveal Step ${pad2(currentStepIndex + 2)}</button>
+            ` : total > 1 ? `
+              <button class="btn-outline" id="resetStepBtn">Return to Step 01</button>
+            ` : ""}
+
+            <button class="btn-outline" id="stuckBtn">Blocked on this step</button>
+          </div>
+
+          <div class="unsticker-panel" id="blockerBox">
+            <div class="mono-kicker" style="margin-bottom:4px;">Select or describe obstacle</div>
+            <div class="obstacle-list" id="blockerChips"></div>
+            <div class="obstacle-input-row">
+              <input type="text" id="customBlockerInput" placeholder="State what is missing (e.g. lost form, no portal login)..." />
+              <button class="btn-outline" id="customBlockerBtn">Resolve</button>
+            </div>
+            <div id="blockerReply" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="contact-ledger">
+            <div>
+              <span class="ledger-label">Designated Point of Contact</span>
+              <span>${esc(doc.contact?.organization_or_role || "See letterhead")}</span>
+            </div>
+            <div>
+              <span class="ledger-label">Contact Details in Document</span>
+              <span>${esc(doc.contact?.details_in_doc || "None printed on this page")}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Layer 2: Dates & Stated Consequences Ledger -->
+        <div class="two-col-ledger">
+          <section class="ledger-cell">
+            <div class="mono-kicker">Dates &amp; Deadlines</div>
+            ${(doc.dates || []).length === 0 ? `<div style="font-size:0.85rem; color:var(--ink-muted);">No calendar dates stated in text.</div>` : ""}
+            ${(doc.dates || []).map((d, i) => `
+              <div class="date-entry">
+                <div>
+                  <strong>${esc(d.date_text)}</strong>
+                  <span class="date-tag date-tag-${esc(d.date_type)}">${esc(d.type_label || d.date_type)}</span>
+                </div>
+                <div style="color:var(--ink-muted); margin-top:3px;">
+                  ${esc(d.meaning)}
+                  ${d.exact_quote ? `<button class="cite-btn date-q" data-idx="${i}">QUOTE</button>` : ""}
+                </div>
+              </div>
+            `).join("")}
+          </section>
+
+          <section class="ledger-cell">
+            <div class="mono-kicker">Stated Consequence If Unanswered</div>
+            <div style="font-size:0.87rem;">
+              <div>${esc(doc.consequences_if_ignored?.summary || "No penalty or consequence is stated in this document.")}</div>
+              ${doc.consequences_if_ignored?.exact_quote ? `
+                <div style="margin-top:8px;">
+                  <button class="cite-btn" id="conseqQuoteChip">VERIFY PASSAGE</button>
+                </div>
+              ` : `
+                <div style="margin-top:8px; font-family:var(--mono); font-size:0.7rem; color:var(--ink-faint);">
+                  STRICTLY GROUNDED: ZERO UNSTATED PENALTIES INFERRED
+                </div>
+              `}
+            </div>
+          </section>
+        </div>
+
+        <!-- Layer 3: Progressive Folds -->
+        <details class="ledger-fold">
+          <summary>Sender Expectations — Mandatory vs. Optional</summary>
+          <div class="fold-body">
+            ${(doc.sender_expectations || []).map((ex, i) => `
+              <div class="fold-row">
+                <span class="req-flag ${ex.mandatory ? "mand" : ""}">${ex.mandatory ? "Mandatory" : "Optional"}</span>
+                <span>${esc(ex.summary)}</span>
+                ${ex.exact_quote ? `<button class="cite-btn exp-q" data-idx="${i}">QUOTE</button>` : ""}
+              </div>
+            `).join("")}
+          </div>
+        </details>
+
+        ${(doc.jargon_in_context || []).length > 0 ? `
+          <details class="ledger-fold">
+            <summary>Terminology in Context (${pad2(doc.jargon_in_context.length)})</summary>
+            <div class="fold-body">
+              ${doc.jargon_in_context.map(j => `
+                <div class="fold-row">
+                  <strong>${esc(j.term)}</strong>
+                  <div style="color:var(--ink-muted); margin-top:2px;">${esc(j.meaning_in_context)}</div>
+                </div>
+              `).join("")}
+            </div>
+          </details>
+        ` : ""}
+
+        <details class="ledger-fold">
+          <summary>Query This Document</summary>
+          <div class="fold-body">
+            ${(doc.qa_presets || []).length > 0 ? `
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+                ${doc.qa_presets.map((p, i) => `<button class="btn-outline qa-preset" data-idx="${i}" style="padding:5px 10px; font-size:0.79rem;">${esc(p.q)}</button>`).join("")}
+              </div>
+            ` : ""}
+            <div class="qa-form">
+              <input type="text" id="qaInput" placeholder="Ask a specific factual question about this correspondence..." />
+              <button class="btn-ink" id="qaBtn">Ask</button>
+            </div>
+            <div class="qa-output" id="qaReplyBox"></div>
+          </div>
+        </details>
+
+        ${doc.raw_text ? `
+          <details class="ledger-fold" id="sourceAccordion">
+            <summary>Source Text &amp; Highlighted Citations</summary>
+            <div class="fold-body">
+              <div class="raw-document" id="sourceBox">${highlightSource(doc.raw_text, activeQuote)}</div>
+            </div>
+          </details>
+        ` : ""}
+
+        <footer class="sheet-footer">
+          <span id="clarityPrompt">Was this triage clear and actionable?</span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-outline" id="voteYesBtn" style="padding:5px 11px; font-size:0.78rem;">Clear — Unstuck</button>
+            <button class="btn-outline" id="voteNoBtn" style="padding:5px 11px; font-size:0.78rem;">Still Unclear</button>
+          </div>
+        </footer>
+      `;
+
+      const mq = document.getElementById("mainQuoteChip");
+      if (mq && vQuote) mq.onclick = () => focusQuoteInSource(vQuote);
+
+      const nextB = document.getElementById("nextStepBtn");
+      if (nextB) {
+        nextB.onclick = () => {
+          currentStepIndex += 1;
+          logEvent("step_progressed", { time_to_clarity_ms: Date.now() - renderStartMs });
+          renderOutput();
+        };
+      }
+
+      const rstB = document.getElementById("resetStepBtn");
+      if (rstB) {
+        rstB.onclick = () => {
+          currentStepIndex = 0;
+          renderOutput();
+        };
+      }
+
+      document.getElementById("saveCodeBtn").onclick = async () => {
+        const code = "UF-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+        const record = {
+          resume_code: code,
+          verdict: doc.verdict,
+          plain_purpose: doc.plain_purpose,
+          steps_json: doc.manageable_steps,
+          current_step_index: currentStepIndex
+        };
+        try {
+          const map = JSON.parse(localStorage.getItem("uf_links") || "{}");
+          map[code] = record;
+          localStorage.setItem("uf_links", JSON.stringify(map));
+        } catch (_) {}
+
+        if (isBackendReady()) {
+          try {
+            await fetch(`${PUBLIC_CONFIG.SUPABASE_URL.trim().replace(/\/+$/, "")}/rest/v1/ephemeral_unstuck_links`, {
+              method: "POST",
+              headers: buildSbHeaders({ Prefer: "return=minimal" }),
+              body: JSON.stringify(record)
+            });
+          } catch (_) {}
+        }
+        alert(`24-Hour Reference Code: ${code}\n\nOnly the redacted step list is stored; document text is never retained.`);
+      };
+
+      const stuckBtn = document.getElementById("stuckBtn");
+      const blockerBox = document.getElementById("blockerBox");
+      const blockerChips = document.getElementById("blockerChips");
+      const blockerReply = document.getElementById("blockerReply");
+
+      stuckBtn.onclick = () => {
+        blockerBox.classList.toggle("open");
+        if (blockerBox.classList.contains("open")) {
+          logEvent("stuck_opened");
+          blockerChips.innerHTML = "";
+          (step?.blockers || []).forEach((b, idx) => {
+            const btn = document.createElement("button");
+            btn.className = "btn-outline";
+            btn.style.padding = "5px 10px";
+            btn.style.fontSize = "0.79rem";
+            btn.textContent = b.obstacle_label;
+            btn.onclick = () => {
+              blockerReply.innerHTML = `<strong>Alternative action:</strong> ${esc(b.fallback_step)}`;
+            };
+            blockerChips.appendChild(btn);
+            if (idx === 0) {
+              blockerReply.innerHTML = `<strong>Alternative action:</strong> ${esc(b.fallback_step)}`;
+            }
+          });
+        }
+      };
+
+      document.getElementById("customBlockerBtn").onclick = async () => {
+        const val = document.getElementById("customBlockerInput").value.trim();
+        if (!val) return;
+        blockerReply.textContent = "Checking options...";
+        if (isBackendReady() && doc.raw_text) {
+          try {
+            const data = await callAiBackend({
+              model: DEFAULT_TEXT_MODEL,
+              temperature: 0.2,
+              response_format: { type: "json_object" },
+              messages: [
+                {
+                  role: "system",
+                  content: 'Give ONE practical fallback step (<= 28 words) grounded in the document. Return JSON: { "fallback_step": "..." }'
+                },
+                { role: "user", content: `DOCUMENT:\n${doc.raw_text}\n\nSTEP:\n${step?.instruction}\n\nOBSTACLE:\n${val}` }
+              ]
+            });
+            const parsed = parseJsonSafe(data?.choices?.[0]?.message?.content);
+            blockerReply.innerHTML = `<strong>Alternative action:</strong> ${esc(parsed.fallback_step)}`;
+            return;
+          } catch (_) {}
+        }
+        blockerReply.innerHTML = `<strong>Alternative action:</strong> Contact ${esc(doc.contact?.organization_or_role || "the sender")} (${esc(doc.contact?.details_in_doc || "see letterhead")}) regarding "${esc(val)}".`;
+      };
+
+      document.querySelectorAll(".date-q").forEach(el => {
+        el.onclick = () => {
+          const d = doc.dates[Number(el.dataset.idx)];
+          if (d?.exact_quote) focusQuoteInSource(d.exact_quote);
+        };
+      });
+
+      const cq = document.getElementById("conseqQuoteChip");
+      if (cq && doc.consequences_if_ignored?.exact_quote) {
+        cq.onclick = () => focusQuoteInSource(doc.consequences_if_ignored.exact_quote);
+      }
+
+      document.querySelectorAll(".exp-q").forEach(el => {
+        el.onclick = () => {
+          const ex = doc.sender_expectations[Number(el.dataset.idx)];
+          if (ex?.exact_quote) focusQuoteInSource(ex.exact_quote);
+        };
+      });
+
+      document.querySelectorAll(".qa-preset").forEach(el => {
+        el.onclick = () => {
+          const p = doc.qa_presets[Number(el.dataset.idx)];
+          if (p) handleQuestion(p.q);
+        };
+      });
+
+      const qaInput = document.getElementById("qaInput");
+      document.getElementById("qaBtn").onclick = () => handleQuestion(qaInput.value);
+      qaInput.addEventListener("keydown", e => {
+        if (e.key === "Enter") handleQuestion(qaInput.value);
+      });
+
+      const vote = helpful => {
+        const ms = Date.now() - renderStartMs;
+        logEvent("clarity_feedback", { time_to_clarity_ms: ms, helpful });
+        document.getElementById("clarityPrompt").textContent = helpful
+          ? "Recorded. Proceed with Step 01 when ready."
+          : "Recorded. Use 'Query This Document' above for specific clauses.";
+      };
+      document.getElementById("voteYesBtn").onclick = () => vote(true);
+      document.getElementById("voteNoBtn").onclick = () => vote(false);
+    }
+
+    // Resume Modal
+    const resumeModal = document.getElementById("resumeModal");
+    document.getElementById("openResumeModalBtn").onclick = () => resumeModal.classList.add("open");
+    document.getElementById("closeResumeModalBtn").onclick = () => resumeModal.classList.remove("open");
+
+    document.getElementById("submitResumeCodeBtn").onclick = async () => {
+      const code = document.getElementById("resumeCodeInput").value.trim().toUpperCase();
+      if (!code) return;
+      let rec = null;
+
+      if (isBackendReady()) {
+        try {
+          const res = await fetch(
+            `${PUBLIC_CONFIG.SUPABASE_URL.trim().replace(/\/+$/, "")}/rest/v1/ephemeral_unstuck_links?resume_code=eq.${encodeURIComponent(code)}&select=*`,
+            { headers: buildSbHeaders() }
+          );
+          if (res.ok) {
+            const arr = await res.json();
+            if (arr.length > 0) rec = arr[0];
+          }
+        } catch (_) {}
+      }
+
+      if (!rec) {
+        try {
+          const map = JSON.parse(localStorage.getItem("uf_links") || "{}");
+          rec = map[code] || null;
+        } catch (_) {}
+      }
+
+      if (!rec) {
+        alert(`No active 24-hour record found for ${code}.`);
+        return;
+      }
+
+      currentDoc = {
+        segment: "resumed",
+        verdict: rec.verdict,
+        verdict_label: rec.verdict.replace(/_/g, " "),
+        plain_purpose: rec.plain_purpose,
+        verdict_rationale: { why: `Restored from 24-hour reference ${code}.`, exact_quote: null },
+        missing_context: { has_gap: false },
+        manageable_steps: rec.steps_json || [],
+        contact: { organization_or_role: "See original notice", details_in_doc: "Not stored in 24h reference" },
+        dates: [],
+        consequences_if_ignored: { explicitly_stated: false, summary: "Original document text was never stored." },
+        sender_expectations: [],
+        jargon_in_context: [],
+        raw_text: ""
+      };
+      currentStepIndex = rec.current_step_index || 0;
+      resumeModal.classList.remove("open");
+      renderOutput();
     };
-  });
 
-  document.querySelectorAll(".qa-preset-btn").forEach(el => {
-    el.onclick = () => {
-      const p = doc.qa_presets[Number(el.dataset.idx)];
-      if (p) handleAskQuestion(p.q);
-    };
-  });
-
-  const qaAskBtn = document.getElementById("qaAskBtn");
-  const qaInput = document.getElementById("qaInput");
-  qaAskBtn.onclick = () => handleAskQuestion(qaInput.value);
-  qaInput.addEventListener("keydown", e => {
-    if (e.key === "Enter") handleAskQuestion(qaInput.value);
-  });
-
-  // Feedback votes -> Supabase Stage 6 Telemetry
-  const recordVote = async isHelpful => {
-    const elapsed = Date.now() - renderStartMs;
-    const res = await logTelemetryEvent(
-      {
-        event_type: "clarity_feedback",
-        segment: doc.segment || activeTabId,
-        verdict: doc.verdict,
-        time_to_clarity_ms: elapsed,
-        helpful: isHelpful
-      },
-      appConfig
-    );
-    document.getElementById("feedbackPromptLabel").textContent = isHelpful
-      ? `✓ Logged "Unstuck" resolution (${Math.round(elapsed / 1000)}s to clarity · saved to ${res.source})`
-      : `Logged feedback to ${res.source} — try "Ask a Question" above for specifics.`;
-  };
-
-  document.getElementById("helpfulYesBtn").onclick = () => recordVote(true);
-  document.getElementById("helpfulNoBtn").onclick = () => recordVote(false);
-}
-
-// Setup & Metrics Drawers Wiring
-function readDrawerIntoConfig() {
-  return {
-    groqApiKey: document.getElementById("cfgGroqKey").value.trim(),
-    groqModel: document.getElementById("cfgGroqModel").value,
-    groqVisionModel: document.getElementById("cfgGroqVisionModel").value.trim() || DEFAULT_VISION_MODEL,
-    supabaseUrl: document.getElementById("cfgSbUrl").value.trim(),
-    supabaseAnonKey: document.getElementById("cfgSbKey").value.trim(),
-    edgeFunctionName: document.getElementById("cfgEdgeFnName").value.trim() || "unfreeze-ai",
-    useEdgeProxy: true
-  };
-}
-
-document.getElementById("openSetupBtn").onclick = () => {
-  document.getElementById("cfgGroqKey").value = appConfig.groqApiKey || "";
-  document.getElementById("cfgGroqModel").value = appConfig.groqModel || DEFAULT_TEXT_MODEL;
-  document.getElementById("cfgGroqVisionModel").value = appConfig.groqVisionModel || DEFAULT_VISION_MODEL;
-  document.getElementById("cfgSbUrl").value = appConfig.supabaseUrl || "";
-  document.getElementById("cfgSbKey").value = appConfig.supabaseAnonKey || "";
-  document.getElementById("cfgEdgeFnName").value = appConfig.edgeFunctionName || "unfreeze-ai";
-  document.getElementById("setupDrawer").classList.toggle("open");
-};
-
-document.getElementById("closeSetupBtn").onclick = () => {
-  document.getElementById("setupDrawer").classList.remove("open");
-};
-
-document.getElementById("saveConfigBtn").onclick = () => {
-  appConfig = readDrawerIntoConfig();
-  saveConfig(appConfig);
-  updateStatusHeader();
-  document.getElementById("cfgFeedbackMsg").textContent = "✓ Saved! Click '🔌 Test Live Connection' or '⚡ Re-Analyze Live with Groq'.";
-};
-
-document.getElementById("testPingBtn").onclick = async () => {
-  appConfig = readDrawerIntoConfig();
-  saveConfig(appConfig);
-  updateStatusHeader();
-  const msgEl = document.getElementById("cfgFeedbackMsg");
-  msgEl.style.color = "var(--accent)";
-  msgEl.textContent = "Testing Supabase Edge Function → Groq Secret…";
-  const t0 = Date.now();
-  try {
-    const reply = await testAiPing(appConfig);
-    msgEl.style.color = "#1c5436";
-    msgEl.textContent = `✅ Connected! Supabase Edge Function → Groq replied "${reply}" in ${Date.now() - t0}ms.`;
-  } catch (err) {
-    msgEl.style.color = "#7d271d";
-    msgEl.textContent = `❌ ${err.message}`;
-  }
-};
-
-document.getElementById("loadResumePromptBtn").onclick = async () => {
-  const code = prompt("Enter your 24-hour Resume Code (e.g. UF-8K2P1):");
-  if (!code) return;
-  try {
-    const rec = await loadEphemeralStepLink(code, appConfig);
-    currentDoc = {
-      segment: "resumed_link",
-      verdict: rec.verdict,
-      verdict_label: rec.verdict.replace(/_/g, " "),
-      plain_purpose: rec.plain_purpose,
-      verdict_rationale: {
-        why: `Restored from 24-hour step code ${rec.resume_code} (raw document was intentionally never stored).`,
-        exact_quote: null
-      },
-      missing_context: { has_gap: false },
-      manageable_steps: rec.steps_json || [],
-      contact: { organization_or_role: "See original notice", details_in_doc: "Not stored in 24h link" },
-      dates: [],
-      consequences_if_ignored: { explicitly_stated: false, summary: "Raw letter not stored in ephemeral resume code." },
-      sender_expectations: [],
-      jargon_in_context: [],
-      raw_text: ""
-    };
-    currentStepIndex = rec.current_step_index || 0;
-    document.getElementById("setupDrawer").classList.remove("open");
+    renderSpecimens();
     renderOutput();
-  } catch (err) {
-    alert(err.message);
-  }
-};
-
-document.getElementById("openMetricsBtn").onclick = async () => {
-  const drawer = document.getElementById("metricsDrawer");
-  drawer.classList.toggle("open");
-  if (drawer.classList.contains("open")) {
-    const stats = await fetchValidationStats(appConfig);
-    document.getElementById("metricsSourceLabel").textContent =
-      stats.source === "supabase" ? "Supabase PostgreSQL Live" : "Browser Local (Add Supabase in ⚙️)";
-    document.getElementById("metricsGrid").innerHTML = `
-      <div class="metric-box"><div class="num">${stats.unstuckResolutions}</div><div class="lbl">North Star: Unstuck</div></div>
-      <div class="metric-box"><div class="num">${stats.triages}</div><div class="lbl">Docs Triaged</div></div>
-      <div class="metric-box"><div class="num">${stats.quoteClicks}</div><div class="lbl">Quote Checks (US-20)</div></div>
-      <div class="metric-box"><div class="num">${stats.stuckClicks}</div><div class="lbl">'I'm Stuck' Clicks (US-17)</div></div>
-      <div class="metric-box"><div class="num">${stats.helpfulRate}</div><div class="lbl">Clarity Thumbs-Up</div></div>
-    `;
-  }
-};
-
-document.getElementById("closeMetricsBtn").onclick = () => {
-  document.getElementById("metricsDrawer").classList.remove("open");
-};
-
-document.getElementById("storyToggle").addEventListener("change", e => {
-  document.body.classList.toggle("show-stories", e.target.checked);
-});
-
-// File / Photo Upload Handler
-document.getElementById("fileUploadInput").addEventListener("change", e => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const label = document.getElementById("uploadStatusLabel");
-
-  if (file.type.startsWith("image/")) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      pendingImageDataUrl = reader.result;
-      label.textContent = `📷 Ready to scan image: ${file.name}`;
-    };
-    reader.readAsDataURL(file);
-  } else {
-    const reader = new FileReader();
-    reader.onload = () => {
-      pendingImageDataUrl = null;
-      document.getElementById("customInputText").value = String(reader.result || "");
-      label.textContent = `📄 Loaded text from ${file.name}`;
-    };
-    reader.readAsText(file);
-  }
-});
-
-document.getElementById("analyzeBtn").onclick = handleAnalyzeCustomInput;
-
-// Initial Boot
-updateStatusHeader();
-renderSamplePills();
-renderOutput();
-logTelemetryEvent(
-  { event_type: "triage_rendered", segment: currentDoc.segment, verdict: currentDoc.verdict },
-  appConfig
-);
-</script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6297b8f39f9a76a',t:'MTc5NjAzNzgzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6297b8f39f9a76a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+  </script>
+</body>
 </html>
