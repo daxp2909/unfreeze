@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UNFREEZE — Mail &amp; Notice Triage</title>
+  <title>UNFREEZE | Mail &amp; Notice Triage</title>
 
   <!-- =====================================================================
        BACKEND CONNECTION (Edit these 2 lines on GitHub before publishing)
@@ -251,6 +251,63 @@
     .btn-submit:disabled {
       opacity: 0.55;
       cursor: wait;
+    }
+
+    .intake-limits {
+      margin-top: 12px;
+      padding: 10px 11px;
+      background: var(--canvas);
+      border-left: 2px solid var(--ink-muted);
+      font-size: 0.75rem;
+      line-height: 1.48;
+      color: var(--ink-muted);
+    }
+
+    .intake-limits strong {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .char-counter {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--ink-faint);
+    }
+
+    .char-counter.over {
+      color: var(--st-act-ink);
+      font-weight: 700;
+    }
+
+    .legal-footnote {
+      padding: 11px 32px;
+      border-top: 1px solid var(--rule);
+      background: var(--sheet);
+      font-size: 0.75rem;
+      color: var(--ink-faint);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .text-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--ink);
+      text-decoration: underline;
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      cursor: pointer;
     }
 
     /* Specimen Index List */
@@ -654,13 +711,14 @@
     }
 
     details.ledger-fold summary::after {
-      content: "[ + ]";
+      content: "OPEN";
       font-weight: 400;
+      font-size: 0.68rem;
       color: var(--ink-faint);
     }
 
     details.ledger-fold[open] summary::after {
-      content: "[ − ]";
+      content: "CLOSE";
     }
 
     .fold-body {
@@ -788,7 +846,8 @@
         <span class="wordmark-sub">Administrative Correspondence Triage</span>
       </div>
       <div class="masthead-right">
-        <span class="ephemeral-label">Session Only / Zero Document Storage</span>
+        <span class="ephemeral-label">Session Triage / No Document Archive</span>
+        <button class="link-btn" id="openPolicyModalBtn">Privacy &amp; Scope</button>
         <button class="link-btn" id="openResumeModalBtn">Resume Code</button>
       </div>
     </div>
@@ -801,22 +860,33 @@
       <div class="rail-section">
         <div class="mono-kicker">
           <span>Check Correspondence</span>
-          <span>Text / Image</span>
+          <span>1 to 15 Pages / 1 Photo</span>
         </div>
 
         <textarea
           class="desk-textarea"
           id="customInputText"
-          placeholder="Paste text from a bill, insurance letter, agency notice, or form..."
+          placeholder="Paste text from a bill, insurance letter, agency notice, or PDF section..."
         ></textarea>
+        <div class="char-counter" id="charCounterRow">
+          <span id="charCountText">0 / 45,000 chars (up to 15 pages)</span>
+          <span>PDF: copy &amp; paste text</span>
+        </div>
 
         <label class="upload-bar">
-          <span id="uploadTitleText">Attach letter photo or .txt</span>
-          <span class="upload-meta" id="uploadSubText">JPG / PNG</span>
+          <span id="uploadTitleText">Attach 1 page photo or .txt</span>
+          <span class="upload-meta" id="uploadSubText">MAX 10 MB</span>
           <input type="file" id="fileUploadInput" accept="image/png,image/jpeg,image/webp,.txt,.md" />
         </label>
 
         <button class="btn-submit" id="analyzeBtn">Evaluate Document</button>
+
+        <div class="intake-limits">
+          <strong>MVP Input Scope &amp; Privacy</strong><br />
+          • <strong>Formats:</strong> Pasted text (up to 15 pages) or <strong>1 clear page photo</strong> (optimized up to 10 MB). For PDFs, paste the key section above.<br />
+          • <strong>Redaction:</strong> Mask SSNs or account numbers if desired. Text is processed in memory and never stored in our database.<br />
+          • <strong>Verification:</strong> Reading aid only. Always confirm deadlines and amounts on your original notice.
+        </div>
       </div>
 
       <div class="rail-section">
@@ -841,19 +911,47 @@
   <!-- 24h Resume Modal -->
   <div class="modal-mask" id="resumeModal">
     <div class="modal-box">
-      <div class="mono-kicker">24-Hour Step Retrieval</div>
+      <div class="mono-kicker">24 Hour Step Retrieval</div>
       <p style="margin:0 0 12px; font-size:0.85rem; color:var(--ink-muted);">
-        Enter your saved reference code (for example <code>UF-8K2P1</code>) to restore your step checklist.
+        Enter your saved reference code (for example <code>UF8K2P1</code>) to restore your step checklist.
       </p>
       <input
         type="text"
         id="resumeCodeInput"
-        placeholder="UF-XXXXX"
+        placeholder="UF8K2P1"
         style="width:100%; padding:9px 10px; border:1px solid var(--ink); font-family:var(--mono); font-size:0.88rem; margin-bottom:14px;"
       />
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn-outline" id="closeResumeModalBtn">Cancel</button>
         <button class="btn-ink" id="submitResumeCodeBtn">Restore</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy, MVP Scope & Disclaimer Modal -->
+  <div class="modal-mask" id="policyModal">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="mono-kicker">Privacy, Scope &amp; Informational Notice</div>
+      <div style="font-size:0.84rem; color:var(--ink); line-height:1.56;">
+        <p style="margin:0 0 10px;">
+          <strong>1. Informational Reading Aid (Not Professional Advice):</strong>
+          Unfreeze translates dense correspondence into plain language. It does not provide legal, tax, medical, insurance, or financial advice. Automated OCR and AI models can misread blurry print or omit context from unattached pages. Always verify dates, balances, and obligations on your original document.
+        </p>
+        <p style="margin:0 0 10px;">
+          <strong>2. How Your Data Is Handled:</strong>
+          Submitted text and images are transmitted over encrypted HTTPS to our inference endpoint solely to generate your session summary and are <strong>never saved to our database</strong>. Only anonymous interaction counts (such as verdict type and clarity votes, with zero document text) are recorded. If you click <em>Save 24h Reference</em>, only the short step checklist is stored for 24 hours.
+        </p>
+        <p style="margin:0 0 10px;">
+          <strong>3. Protect Sensitive Identifiers:</strong>
+          Before uploading or pasting, feel free to mask or remove Social Security numbers, bank account numbers, or medical record IDs. They are never needed to triage a notice.
+        </p>
+        <p style="margin:0 0 14px;">
+          <strong>4. Current MVP Input Limits:</strong>
+          Supports <strong>1 to 15 pages of pasted text</strong> (45,000 characters max) or <strong>1 clear page photo</strong> (JPG/PNG/WEBP up to 10 MB, compressed locally in your browser). For PDF attachments, copy and paste the relevant text directly.
+        </p>
+      </div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn-ink" id="closePolicyModalBtn">Understood</button>
       </div>
     </div>
   </div>
@@ -892,7 +990,7 @@
               {
                 obstacle_label: "Why does the page list $1,480.00?",
                 fallback_step:
-                  "$1,480.00 was the provider's initial charge. Your plan reduced it to the $410.00 contracted rate and paid $328.00—you do not owe $1,480.00."
+                  "$1,480.00 was the provider's initial charge. Your plan reduced it to the $410.00 contracted rate and paid $328.00. You do not owe $1,480.00."
               },
               {
                 obstacle_label: "The clinic already sent me an invoice",
@@ -909,14 +1007,14 @@
               {
                 obstacle_label: "What if I disagree with the $82.00 share?",
                 fallback_step:
-                  "You have 180 calendar days from Nov 12, 2026 to call Member Services at 1-800-555-0194 to question the coinsurance calculation."
+                  "You have 180 calendar days from Nov 12, 2026 to call Member Services at 800 555 0194 to question the coinsurance calculation."
               }
             ]
           }
         ],
         contact: {
-          organization_or_role: "Apex Health Plan — Member Services (disputes only)",
-          details_in_doc: "1-800-555-0194 / PO Box 4410, Chicago, IL"
+          organization_or_role: "Apex Health Plan, Member Services (disputes only)",
+          details_in_doc: "800 555 0194 / PO Box 4410, Chicago, IL"
         },
         dates: [
           {
@@ -980,12 +1078,12 @@
           },
           {
             q: "Can this affect my credit?",
-            a: "This document mentions no collections or credit reporting—it states 'THIS IS NOT A BILL.'",
+            a: "This document mentions no collections or credit reporting. It states 'THIS IS NOT A BILL.'",
             exact_quote: "THIS IS NOT A BILL. DO NOT SEND PAYMENT."
           }
         ],
-        raw_text: `APEX HEALTH PLAN — EXPLANATION OF BENEFITS (EOB)
-Issue Date: November 12, 2026 | Claim #: CLM-884920-A
+        raw_text: `APEX HEALTH PLAN | EXPLANATION OF BENEFITS (EOB)
+Issue Date: November 12, 2026 | Claim ID: CLM884920A
 THIS IS NOT A BILL. DO NOT SEND PAYMENT.
 
 Provider: Metro Diagnostic Imaging LLC | Date of Service: October 24, 2026
@@ -993,7 +1091,7 @@ Amount Billed by Provider: $1,480.00
 Plan Allowed Amount (Contracted Rate): $410.00
 Plan Paid: $328.00 | Coinsurance / Patient Responsibility: $82.00
 
-Remark Code PR-2: Coinsurance amount applied per in-network benefit schedule. Your healthcare provider may bill you separately for up to $82.00. If you disagree with this coverage determination, you have the right to file a formal member appeal within 180 calendar days of the Issue Date by calling Member Services at 1-800-555-0194 or writing to PO Box 4410, Chicago, IL.`
+Remark Code PR2: Coinsurance amount applied per network benefit schedule. Your healthcare provider may bill you separately for up to $82.00. If you disagree with this coverage determination, you have the right to file a formal member appeal within 180 calendar days of the Issue Date by calling Member Services at 800 555 0194 or writing to PO Box 4410, Chicago, IL.`
       },
       {
         id: "benefits",
@@ -1011,23 +1109,23 @@ Remark Code PR-2: Coinsurance amount applied per in-network benefit schedule. Yo
         missing_context: {
           has_gap: true,
           title: "Supporting items required to complete this filing",
-          detail: "(1) Form HR-104, (2) past 30 days of gross earned income statements, and (3) one current utility statement showing residential address.",
-          smallest_resolution: "Complete Step 01 below first—do not try to assemble all three items simultaneously."
+          detail: "(1) Form HR104, (2) past 30 days of gross earned income statements, and (3) one current utility statement showing residential address.",
+          smallest_resolution: "Complete Step 01 below first. Do not try to assemble all three items simultaneously."
         },
         manageable_steps: [
           {
             step_number: 1,
-            instruction: "Locate Form HR-104 in your mail packet or download it from portal.householdassist.gov.",
+            instruction: "Locate Form HR104 in your mail packet or download it from portal.householdassist.gov.",
             blockers: [
               {
-                obstacle_label: "Form HR-104 is missing",
+                obstacle_label: "Form HR104 is missing",
                 fallback_step:
-                  "Call Case Support at 1-888-555-0142 (Mon–Fri, 8am–4pm) with Case # HA-409221 to request a replacement Form HR-104."
+                  "Call Case Support at 888 555 0142 (Mon to Fri, 8am to 4pm) with Case ID HA409221 to request a replacement Form HR104."
               },
               {
                 obstacle_label: "Cannot access the online portal",
                 fallback_step:
-                  "Portal access is optional—paper copies mailed and postmarked on or before Dec 10, 2026 are accepted."
+                  "Portal access is optional. Paper copies mailed and postmarked on or before Dec 10, 2026 are accepted."
               }
             ]
           },
@@ -1036,9 +1134,9 @@ Remark Code PR-2: Coinsurance amount applied per in-network benefit schedule. Yo
             instruction: "Gather or photograph paystubs / gross earned income records from the past 30 days.",
             blockers: [
               {
-                obstacle_label: "No standard paystubs / self-employed",
+                obstacle_label: "No standard paystubs or independent worker",
                 fallback_step:
-                  "Call 1-888-555-0142 (Case # HA-409221) to confirm acceptable alternative income documentation."
+                  "Call 888 555 0142 (Case ID HA409221) to confirm acceptable alternative income documentation."
               }
             ]
           },
@@ -1049,7 +1147,7 @@ Remark Code PR-2: Coinsurance amount applied per in-network benefit schedule. Yo
               {
                 obstacle_label: "Utilities are billed under another person's name",
                 fallback_step:
-                  "Ask Case Support at 1-888-555-0142 which alternate proof of residency is accepted."
+                  "Ask Case Support at 888 555 0142 which alternate proof of residency is accepted."
               }
             ]
           },
@@ -1060,14 +1158,14 @@ Remark Code PR-2: Coinsurance amount applied per in-network benefit schedule. Yo
               {
                 obstacle_label: "Mailing street address is not listed here",
                 fallback_step:
-                  "This page lists only the portal and phone line. Check Form HR-104 for the return address or confirm via 1-888-555-0142."
+                  "This page lists only the portal and phone line. Check Form HR104 for the return address or confirm via 888 555 0142."
               }
             ]
           }
         ],
         contact: {
-          organization_or_role: "Dept. of Household Assistance — Case Support",
-          details_in_doc: "1-888-555-0142 (Mon–Fri, 8am–4pm) / portal.householdassist.gov"
+          organization_or_role: "Dept. of Household Assistance, Case Support",
+          details_in_doc: "888 555 0142 (Mon to Fri, 8am to 4pm) / portal.householdassist.gov"
         },
         dates: [
           {
@@ -1081,7 +1179,7 @@ Remark Code PR-2: Coinsurance amount applied per in-network benefit schedule. Yo
             date_text: "December 31, 2026",
             date_type: "EFFECTIVE_DATE",
             type_label: "Period End",
-            meaning: "End of current benefit cycle—not your filing deadline.",
+            meaning: "End of current benefit cycle, not your filing deadline.",
             exact_quote: "your household eligibility period ends on December 31, 2026"
           }
         ],
@@ -1093,8 +1191,8 @@ Remark Code PR-2: Coinsurance amount applied per in-network benefit schedule. Yo
         sender_expectations: [
           {
             mandatory: true,
-            summary: "Submit Form HR-104, 30-day gross income records, and one utility statement by Dec 10, 2026.",
-            exact_quote: "you must submit Form HR-104 (Periodic Income Verification) along with copies of gross earned income statements for the past 30 days and one current utility statement"
+            summary: "Submit Form HR104, 30 day gross income records, and one utility statement by Dec 10, 2026.",
+            exact_quote: "you must submit Form HR104 (Periodic Income Verification) along with copies of gross earned income statements for the past 30 days and one current utility statement"
           },
           {
             mandatory: false,
@@ -1109,7 +1207,7 @@ Remark Code PR-2: Coinsurance amount applied per in-network benefit schedule. Yo
           },
           {
             term: "Gross Earned Income",
-            meaning_in_context: "Pre-tax wages or earnings before deductions."
+            meaning_in_context: "Total wages or earnings before tax deductions."
           }
         ],
         qa_presets: [
@@ -1119,13 +1217,13 @@ Remark Code PR-2: Coinsurance amount applied per in-network benefit schedule. Yo
             exact_quote: "Complete packets must be received via the online portal (portal.householdassist.gov) or postmarked no later than December 10, 2026."
           }
         ],
-        raw_text: `DEPARTMENT OF HOUSEHOLD ASSISTANCE — NOTICE OF PERIODIC RECERTIFICATION
-Notice Date: November 20, 2026 | Case Number: HA-409221
+        raw_text: `DEPARTMENT OF HOUSEHOLD ASSISTANCE | NOTICE OF PERIODIC RECERTIFICATION
+Notice Date: November 20, 2026 | Case Number: HA409221
 IMPORTANT: ACTION REQUIRED TO CONTINUE YOUR MONTHLY BENEFIT.
 
-Our records show your household eligibility period ends on December 31, 2026. Pursuant to Section 14(b), you must submit Form HR-104 (Periodic Income Verification) along with copies of gross earned income statements for the past 30 days and one current utility statement showing your residential service address.
+Our records show your household eligibility period ends on December 31, 2026. Pursuant to Section 14(b), you must submit Form HR104 (Periodic Income Verification) along with copies of gross earned income statements for the past 30 days and one current utility statement showing your residential service address.
 
-Complete packets must be received via the online portal (portal.householdassist.gov) or postmarked no later than December 10, 2026. Failure to return complete verification by December 10, 2026 will result in automatic suspension of your January 2027 benefit payment without further notice. Optional: You may also enroll in paperless text alerts at any time in your account settings. For assistance or replacement forms, call the Case Support Line at 1-888-555-0142 (Mon–Fri, 8am–4pm).`
+Complete packets must be received via the online portal (portal.householdassist.gov) or postmarked no later than December 10, 2026. Failure to return complete verification by December 10, 2026 will result in automatic suspension of your January 2027 benefit payment without further notice. Optional: You may also enroll in paperless text alerts at any time in your account settings. For assistance or replacement forms, call the Case Support Line at 888 555 0142 (Mon to Fri, 8am to 4pm).`
       },
       {
         id: "warranty",
@@ -1133,11 +1231,11 @@ Complete packets must be received via the online portal (portal.householdassist.
         segment: "deceptive_mailer",
         tabLabel: "Auto Warranty Solicitation ('Final Notice')",
         verdict: "NO_ACTION_APPARENT",
-        verdict_label: "No Action Needed — Commercial Mailer",
+        verdict_label: "No Action Needed / Commercial Mailer",
         plain_purpose:
-          "A commercial advertisement styled to resemble an official notice, offering an optional $119/month third-party vehicle service contract.",
+          "A commercial advertisement styled to resemble an official notice, offering an optional $119/month external vehicle service contract.",
         verdict_rationale: {
-          why: "The fine print states the sender is an independent marketer—unaffiliated with any government agency or manufacturer—and purchase is optional.",
+          why: "The fine print states the sender is an independent marketer, unaffiliated with any government agency or manufacturer, and purchase is optional.",
           exact_quote: "Purchase of a service contract is optional and not required to register, finance, or insure your vehicle."
         },
         missing_context: { has_gap: false },
@@ -1155,15 +1253,15 @@ Complete packets must be received via the online portal (portal.householdassist.
           }
         ],
         contact: {
-          organization_or_role: "Vehicle Protection Division (Third-party marketer)",
-          details_in_doc: "1-877-555-0188"
+          organization_or_role: "Vehicle Protection Division (Independent marketer)",
+          details_in_doc: "877 555 0188"
         },
         dates: [
           {
             date_text: "December 6, 2026",
             date_type: "SUGGESTED_DATE",
             type_label: "Promotional Cutoff",
-            meaning: "Sales promotion expiration—not a statutory or agency deadline.",
+            meaning: "Sales promotion expiration, not a statutory or agency deadline.",
             exact_quote: "Response Requested By: December 6, 2026"
           }
         ],
@@ -1182,7 +1280,7 @@ Complete packets must be received via the online portal (portal.householdassist.
         jargon_in_context: [
           {
             term: "Vehicle Service Contract",
-            meaning_in_context: "A paid third-party repair agreement, distinct from mandatory auto insurance."
+            meaning_in_context: "A paid repair agreement from an outside vendor, distinct from mandatory auto insurance."
           }
         ],
         qa_presets: [
@@ -1192,15 +1290,15 @@ Complete packets must be received via the online portal (portal.householdassist.
             exact_quote: "not affiliated with any government motor vehicle agency, automobile manufacturer, or dealer."
           }
         ],
-        raw_text: `VEHICLE PROTECTION DIVISION — FINAL RESPONSE NOTICE
-Notice ID: VPD-99214 | Response Requested By: December 6, 2026
+        raw_text: `VEHICLE PROTECTION DIVISION | FINAL RESPONSE NOTICE
+Notice ID: VPD99214 | Response Requested By: December 6, 2026
 IMMEDIATE ATTENTION: Factory Powertrain Coverage Expiration Notice.
 
-Our records indicate that your vehicle registration may no longer carry active extended mechanical breakdown protection. Driving without an active Vehicle Service Contract exposes the registered owner to 100% of out-of-pocket repair costs for transmission and engine electronics.
+Our records indicate that your vehicle registration may no longer carry active extended mechanical breakdown protection. Driving without an active Vehicle Service Contract exposes the registered owner to 100% of direct repair costs for transmission and engine electronics.
 
-Call 1-877-555-0188 before December 6, 2026 to activate optional Platinum Mechanical Coverage at the locked promotional rate of $119/month. After December 6, 2026, vehicle inspection surcharges may apply prior to enrollment.
+Call 877 555 0188 before December 6, 2026 to activate optional Platinum Mechanical Coverage at the locked promotional rate of $119/month. After December 6, 2026, vehicle inspection surcharges may apply prior to enrollment.
 
-Fine Print Disclosure: Vehicle Protection Division is an independent third-party service contract marketer and is not affiliated with any government motor vehicle agency, automobile manufacturer, or dealer. Purchase of a service contract is optional and not required to register, finance, or insure your vehicle.`
+Fine Print Disclosure: Vehicle Protection Division is an independent service contract marketer and is not affiliated with any government motor vehicle agency, automobile manufacturer, or dealer. Purchase of a service contract is optional and not required to register, finance, or insure your vehicle.`
       },
       {
         id: "incomplete",
@@ -1208,7 +1306,7 @@ Fine Print Disclosure: Vehicle Protection Division is an independent third-party
         segment: "tax_incomplete",
         tabLabel: "Municipal Tax Notice (Missing Page 2)",
         verdict: "UNCLEAR",
-        verdict_label: "Incomplete — Page 2 Required",
+        verdict_label: "Incomplete / Page 2 Required",
         plain_purpose:
           "The city tax authority flagged a 2025 wage withholding discrepancy, but the balance summary, deadline, and required action are printed on missing Page 2.",
         verdict_rationale: {
@@ -1224,12 +1322,12 @@ Fine Print Disclosure: Vehicle Protection Division is an independent third-party
         manageable_steps: [
           {
             step_number: 1,
-            instruction: "Locate Page 2 of Assessment Ref: MRA-2025-7731 (check the back of the sheet or original envelope).",
+            instruction: "Locate Page 2 of Assessment Ref MRA20257731 (check the back of the sheet or original envelope).",
             blockers: [
               {
                 obstacle_label: "Page 2 cannot be found",
                 fallback_step:
-                  "Look up your city Municipal Revenue Authority taxpayer portal or phone line and cite Assessment Ref: MRA-2025-7731 to obtain the complete notice."
+                  "Look up your city Municipal Revenue Authority taxpayer portal or phone line and cite Assessment Ref MRA20257731 to obtain the complete notice."
               }
             ]
           }
@@ -1255,7 +1353,7 @@ Fine Print Disclosure: Vehicle Protection Division is an independent third-party
         sender_expectations: [
           {
             mandatory: true,
-            summary: "Inspect Box 4 on Page 2 to determine whether payment or a W-2 stub upload is required.",
+            summary: "Inspect Box 4 on Page 2 to determine whether payment or a W2 stub upload is required.",
             exact_quote: "Depending on box 4 on Page 2, you may either owe an underpayment balance or need to upload a corrected employer withholding stub."
           }
         ],
@@ -1268,18 +1366,18 @@ Fine Print Disclosure: Vehicle Protection Division is an independent third-party
         qa_presets: [
           {
             q: "How much money is owed?",
-            a: "Page 1 does not state an amount—the Balance Due / Credit Summary is printed on missing Page 2.",
+            a: "Page 1 does not state an amount. The Balance Due / Credit Summary is printed on missing Page 2.",
             exact_quote: "Balance Due / Credit Summary, and mandatory response deadline printed on Page 2"
           }
         ],
-        raw_text: `MUNICIPAL REVENUE AUTHORITY — NOTICE OF ACCOUNT ADJUSTMENT (PAGE 1 OF 2)
-Notice Date: November 18, 2026 | Assessment Ref: MRA-2025-7731
+        raw_text: `MUNICIPAL REVENUE AUTHORITY | NOTICE OF ACCOUNT ADJUSTMENT (PAGE 1 OF 2)
+Notice Date: November 18, 2026 | Assessment Ref: MRA20257731
 
 Dear Taxpayer,
-During an automated cross-match of your 2025 Local Wage & Residency Return, we identified a discrepancy between Schedule B (Line 14: Municipal Withholding Claimed) and employer W-2 filings submitted on your behalf. As a result, a provisional balance adjustment has been posted to your taxpayer account.
+During an automated review of your 2025 Local Wage & Residency Return, we identified a discrepancy between Schedule B (Line 14: Municipal Withholding Claimed) and employer W2 filings submitted on your behalf. As a result, a provisional balance adjustment has been posted to your taxpayer account.
 
 Please review the itemized adjustment table, Balance Due / Credit Summary, and mandatory response deadline printed on Page 2 of this notice before taking action. Depending on box 4 on Page 2, you may either owe an underpayment balance or need to upload a corrected employer withholding stub.
-[End of uploaded scan — Page 2 missing]`
+[End of uploaded scan: Page 2 missing]`
       }
     ];
 
@@ -1303,6 +1401,16 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
       return { verified: false };
     }
 
+    function cleanCopy(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/\s*[—–−]\s*/g, ", ")
+        .replace(/\s+-\s+/g, ", ")
+        .replace(/-/g, " ")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
     function enforceReleaseGates(aiData, rawText) {
       const safeRaw = String(rawText || "").trim();
       const out = JSON.parse(JSON.stringify(aiData || {}));
@@ -1317,17 +1425,27 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
 
       if ((mentionsMissingPage || (safeRaw.length > 0 && safeRaw.length < 55)) && out.verdict === "NO_ACTION_APPARENT") {
         out.verdict = "UNCLEAR";
-        out.verdict_label = "Incomplete — Additional Page Needed";
+        out.verdict_label = "Incomplete / Additional Page Needed";
         out.missing_context = {
           has_gap: true,
           title: "Document appears incomplete",
           detail: "This text references another page or lacks enough detail to confirm no action is needed.",
-          smallest_resolution: "Check for missing pages or reverse-side text before setting this aside."
+          smallest_resolution: "Check for missing pages or reverse side text before setting this aside."
         };
       }
 
+      out.verdict_label = cleanCopy(out.verdict_label || out.verdict);
+      out.plain_purpose = cleanCopy(out.plain_purpose);
+
       out.verdict_rationale = out.verdict_rationale || {};
+      out.verdict_rationale.why = cleanCopy(out.verdict_rationale.why);
       out.verdict_rationale._quote_verified = verifySubstringQuote(safeRaw, out.verdict_rationale.exact_quote).verified;
+
+      if (out.missing_context) {
+        out.missing_context.title = cleanCopy(out.missing_context.title);
+        out.missing_context.detail = cleanCopy(out.missing_context.detail);
+        out.missing_context.smallest_resolution = cleanCopy(out.missing_context.smallest_resolution);
+      }
 
       if (!Array.isArray(out.manageable_steps) || out.manageable_steps.length === 0) {
         out.manageable_steps = [
@@ -1335,7 +1453,7 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
             step_number: 1,
             instruction:
               out.verdict === "NO_ACTION_APPARENT"
-                ? "Retain for reference if desired; no immediate payment or response is requested."
+                ? "Retain for reference if desired. No immediate payment or response is requested."
                 : "Review the cited passage below and confirm whether an additional page or deadline applies.",
             blockers: [
               {
@@ -1347,8 +1465,20 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
         ];
       }
 
+      out.manageable_steps.forEach(s => {
+        s.instruction = cleanCopy(s.instruction);
+        s.blockers = Array.isArray(s.blockers) ? s.blockers : [];
+        s.blockers.forEach(b => {
+          b.obstacle_label = cleanCopy(b.obstacle_label);
+          b.fallback_step = cleanCopy(b.fallback_step);
+        });
+      });
+
       out.dates = Array.isArray(out.dates) ? out.dates : [];
       out.dates.forEach(d => {
+        d.date_text = cleanCopy(d.date_text);
+        d.type_label = cleanCopy(d.type_label);
+        d.meaning = cleanCopy(d.meaning);
         d._quote_verified = verifySubstringQuote(safeRaw, d.exact_quote).verified;
       });
 
@@ -1357,17 +1487,27 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
         summary: "No penalty or consequence is stated in this document.",
         exact_quote: null
       };
+      out.consequences_if_ignored.summary = cleanCopy(out.consequences_if_ignored.summary);
 
       out.sender_expectations = Array.isArray(out.sender_expectations) ? out.sender_expectations : [];
       out.sender_expectations.forEach(ex => {
+        ex.summary = cleanCopy(ex.summary);
         ex._quote_verified = verifySubstringQuote(safeRaw, ex.exact_quote).verified;
       });
 
       out.jargon_in_context = Array.isArray(out.jargon_in_context) ? out.jargon_in_context : [];
+      out.jargon_in_context.forEach(j => {
+        j.term = cleanCopy(j.term);
+        j.meaning_in_context = cleanCopy(j.meaning_in_context);
+      });
+
       out.contact = out.contact || {
         organization_or_role: "Sender on letterhead",
         details_in_doc: "Not explicitly stated in text"
       };
+      out.contact.organization_or_role = cleanCopy(out.contact.organization_or_role);
+      out.contact.details_in_doc = cleanCopy(out.contact.details_in_doc);
+
       out.raw_text = safeRaw;
       return out;
     }
@@ -1379,18 +1519,18 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
       const sentences = clean.split(/(?<=[.!\n])/).map(s => s.trim()).filter(Boolean);
 
       const isNotBill = /not a bill|do not send payment|for your information only/i.test(clean);
-      const isOptional = /optional and not required|independent third-party|unsubscribe/i.test(clean);
+      const isOptional = /optional and not required|independent.*marketer|unsubscribe/i.test(clean);
       const hasMissingPage = /page 1 of [2-9]|printed on page 2|see page 2/i.test(clean) && !/page 2\b[\s\S]{30,}/i.test(clean);
       const hasAction = /must submit|action required|amount due|due date|no later than|postmarked|pay by/i.test(clean);
 
       let verdict = "UNCLEAR";
-      let verdict_label = "Unclear — Manual Check Needed";
+      let verdict_label = "Unclear / Manual Check Needed";
       let why = "No unambiguous obligation or 'no action' clause was matched in this excerpt.";
 
       if (hasMissingPage || clean.length < 55) {
         verdict = "UNCLEAR";
-        verdict_label = "Incomplete — Missing Context";
-        why = "Details appear cut off or on an unattached page; no-action is never assumed on partial text.";
+        verdict_label = "Incomplete / Missing Context";
+        why = "Details appear cut off or on an unattached page. Safe status is never assumed on partial text.";
       } else if (isNotBill || isOptional) {
         verdict = "NO_ACTION_APPARENT";
         verdict_label = "No Action Required";
@@ -1444,7 +1584,7 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
               step_number: 1,
               instruction:
                 verdict === "NO_ACTION_APPARENT"
-                  ? "Set aside—no immediate payment or reply appears required."
+                  ? "Set aside. No immediate payment or reply appears required."
                   : verdict === "ACTION_NEEDED"
                     ? `Review this requirement first: "${triggerSentence.slice(0, 80)}…"`
                     : "Confirm all pages of this correspondence are included before deciding.",
@@ -1475,12 +1615,12 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
     }
 
     // ==================== BACKEND AI & TELEMETRY ====================
-    const TRIAGE_PROMPT = `You are Unfreeze, a calm, plain-English correspondence triage tool.
+    const TRIAGE_PROMPT = `You are Unfreeze, a calm, plain language correspondence triage tool.
 
 RULES:
-1. TONE: Crisp, calm, non-judgmental everyday English. Zero alarmism.
+1. TONE & PUNCTUATION: Crisp, calm, nonjudgmental everyday English. NEVER use dashes or hyphens (-, –, —) in any generated explanation; use periods, commas, or colons instead.
 2. VERDICTS: "ACTION_NEEDED", "NO_ACTION_APPARENT", or "UNCLEAR". Never output "NO_ACTION_APPARENT" if pages or essential details are missing.
-3. VERBATIM QUOTES: Every "exact_quote" MUST be an exact character-for-character substring of the supplied text (or null).
+3. VERBATIM QUOTES: Every "exact_quote" MUST be an exact substring of the supplied text (or null).
 4. DATES: Classify as MANDATORY_DEADLINE, SUGGESTED_DATE, EFFECTIVE_DATE, SERVICE_DATE, ISSUE_DATE, OPTIONAL_WINDOW, or AMBIGUOUS. Never classify promotional dates as MANDATORY_DEADLINE.
 5. CONSEQUENCES: Report ONLY explicitly stated consequences.
 6. SINGLE STEP: Break tasks into small steps (<= 25 words) with realistic "blockers" and "fallback_step" items.
@@ -1490,7 +1630,7 @@ Return ONLY valid JSON:
   "segment": "healthcare | government_benefits | tax | bill_utility | deceptive_mailer | other",
   "verdict": "ACTION_NEEDED | NO_ACTION_APPARENT | UNCLEAR",
   "verdict_label": "Short status label",
-  "plain_purpose": "1-2 plain sentences explaining what the document is.",
+  "plain_purpose": "1 to 2 plain sentences explaining what the document is.",
   "verdict_rationale": { "why": "1 clear sentence", "exact_quote": "Verbatim quote" },
   "missing_context": { "has_gap": false, "title": "", "detail": "", "smallest_resolution": "" },
   "manageable_steps": [
@@ -1721,26 +1861,96 @@ Return ONLY valid JSON:
       }
     }
 
-    document.getElementById("fileUploadInput").addEventListener("change", e => {
+    const MAX_TEXT_CHARS = 45000; // ~15 pages max for high-precision verbatim quoting
+    const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB raw upload ceiling (auto-compressed via canvas)
+
+    // Compress large phone camera photos (up to 10 MB) down to crisp ~350 KB JPEG in-browser
+    function compressImageForVision(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read image file."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Unsupported image format."));
+          img.onload = () => {
+            const maxEdge = 1650;
+            let { width, height } = img;
+            if (width > maxEdge || height > maxEdge) {
+              if (width >= height) {
+                height = Math.round((height * maxEdge) / width);
+                width = maxEdge;
+              } else {
+                width = Math.round((width * maxEdge) / height);
+                height = maxEdge;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.84));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const customTextarea = document.getElementById("customInputText");
+    const charCounterRow = document.getElementById("charCounterRow");
+    const charCountText = document.getElementById("charCountText");
+
+    function updateCharCount() {
+      const len = customTextarea.value.length;
+      const approxPages = len === 0 ? 0 : Math.max(1, Math.ceil(len / 3000));
+      charCountText.textContent = `${len.toLocaleString()} / ${MAX_TEXT_CHARS.toLocaleString()} chars${len ? ` (about ${approxPages} pg)` : " (up to 15 pages)"}`;
+      charCounterRow.classList.toggle("over", len > MAX_TEXT_CHARS);
+    }
+
+    customTextarea.addEventListener("input", updateCharCount);
+
+    document.getElementById("fileUploadInput").addEventListener("change", async e => {
       const file = e.target.files?.[0];
       if (!file) return;
+      setNotice(null);
       const tEl = document.getElementById("uploadTitleText");
       const sEl = document.getElementById("uploadSubText");
 
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+        e.target.value = "";
+        setNotice("Direct PDF upload is outside MVP scope. Open the PDF and copy and paste its text above (up to 15 pages), or upload a page screenshot.");
+        return;
+      }
+
+      if (file.size > MAX_IMAGE_BYTES) {
+        e.target.value = "";
+        setNotice("File exceeds the 10 MB MVP limit. Upload a single clear page photo under 10 MB or paste the text directly.");
+        return;
+      }
+
       if (file.type.startsWith("image/")) {
-        const r = new FileReader();
-        r.onload = () => {
-          pendingImageDataUrl = r.result;
-          tEl.textContent = file.name.slice(0, 24);
-          sEl.textContent = "IMAGE READY";
-        };
-        r.readAsDataURL(file);
+        tEl.textContent = "Optimizing photo...";
+        sEl.textContent = "WAIT";
+        try {
+          pendingImageDataUrl = await compressImageForVision(file);
+          tEl.textContent = cleanCopy(file.name).slice(0, 22);
+          sEl.textContent = "1 PAGE READY";
+        } catch (_) {
+          pendingImageDataUrl = null;
+          tEl.textContent = "Attach 1 page photo or .txt";
+          sEl.textContent = "MAX 10 MB";
+          setNotice("Could not process that image format. Use a standard JPG, PNG, or WEBP photo.");
+        }
       } else {
         const r = new FileReader();
         r.onload = () => {
           pendingImageDataUrl = null;
-          document.getElementById("customInputText").value = String(r.result || "");
-          tEl.textContent = file.name.slice(0, 24);
+          customTextarea.value = String(r.result || "");
+          updateCharCount();
+          tEl.textContent = cleanCopy(file.name).slice(0, 22);
           sEl.textContent = "TEXT LOADED";
         };
         r.readAsText(file);
@@ -1749,10 +1959,15 @@ Return ONLY valid JSON:
 
     document.getElementById("analyzeBtn").onclick = async () => {
       setNotice(null);
-      const rawInput = document.getElementById("customInputText").value.trim();
+      const rawInput = customTextarea.value.trim();
 
       if (!pendingImageDataUrl && !rawInput) {
-        setNotice("Paste document text or attach an image on the left first.");
+        setNotice("Paste document text (up to 15 pages) or attach 1 page photo on the left first.");
+        return;
+      }
+
+      if (!pendingImageDataUrl && rawInput.length > MAX_TEXT_CHARS) {
+        setNotice(`Pasted text is ${rawInput.length.toLocaleString()} characters (MVP limit is 45,000 chars or 15 pages). Paste the main notice pages rather than an entire policy booklet.`);
         return;
       }
 
@@ -1761,22 +1976,22 @@ Return ONLY valid JSON:
 
       if (pendingImageDataUrl) {
         if (!isBackendReady()) {
-          setNotice("Image OCR service is not connected yet—paste the text of the notice instead.");
+          setNotice("Image OCR service is not connected yet. Paste the text of the notice instead.");
           return;
         }
         setLoading(true, "SCANNING IMAGE & EXTRACTING VERBATIM PASSAGES...");
         try {
           currentDoc = await analyzeImageLive(pendingImageDataUrl);
           pendingImageDataUrl = null;
-          document.getElementById("uploadTitleText").textContent = "Attach letter photo or .txt";
-          document.getElementById("uploadSubText").textContent = "JPG / PNG";
+          document.getElementById("uploadTitleText").textContent = "Attach 1 page photo or .txt";
+          document.getElementById("uploadSubText").textContent = "MAX 10 MB";
           currentStepIndex = 0;
           activeQuote = currentDoc.verdict_rationale?.exact_quote || null;
           renderStartMs = Date.now();
           renderOutput();
           logEvent("triage_rendered");
         } catch (_) {
-          setNotice("Could not transcribe that image clearly. Try a sharper photo or paste the text directly.");
+          setNotice("Could not transcribe that image clearly. Try a sharper page photo or paste the text directly.");
         } finally {
           setLoading(false);
         }
@@ -1822,7 +2037,7 @@ Return ONLY valid JSON:
               {
                 role: "system",
                 content:
-                  'Answer ONLY from the supplied document in 1-2 crisp sentences. If not stated, say "This document does not state that." Return JSON: { "answer": "...", "exact_quote": "verbatim quote or null" }'
+                  'Answer ONLY from the supplied document in 1 to 2 crisp sentences without dashes or hyphens. If not stated, say "This document does not state that." Return JSON: { "answer": "...", "exact_quote": "verbatim quote or null" }'
               },
               { role: "user", content: `DOCUMENT:\n${currentDoc.raw_text}\n\nQUESTION:\n${q}` }
             ]
@@ -1862,7 +2077,7 @@ Return ONLY valid JSON:
       if (!box) return;
       box.className = "qa-output visible";
       box.innerHTML = `
-        <div>${esc(ans)}</div>
+        <div>${esc(cleanCopy(ans))}</div>
         ${quote ? `<div style="margin-top:6px;"><button class="cite-btn" id="qaQuoteChip">LOCATE IN SOURCE</button></div>` : ""}
       `;
       const c = document.getElementById("qaQuoteChip");
@@ -1924,7 +2139,7 @@ Return ONLY valid JSON:
 
           <div class="action-controls">
             ${currentStepIndex < total - 1 ? `
-              <button class="btn-ink" id="nextStepBtn">Mark Done — Reveal Step ${pad2(currentStepIndex + 2)}</button>
+              <button class="btn-ink" id="nextStepBtn">Mark Done / Reveal Step ${pad2(currentStepIndex + 2)}</button>
             ` : total > 1 ? `
               <button class="btn-outline" id="resetStepBtn">Return to Step 01</button>
             ` : ""}
@@ -1992,7 +2207,7 @@ Return ONLY valid JSON:
 
         <!-- Layer 3: Progressive Folds -->
         <details class="ledger-fold">
-          <summary>Sender Expectations — Mandatory vs. Optional</summary>
+          <summary>Sender Expectations (Mandatory vs. Optional)</summary>
           <div class="fold-body">
             ${(doc.sender_expectations || []).map((ex, i) => `
               <div class="fold-row">
@@ -2046,11 +2261,20 @@ Return ONLY valid JSON:
         <footer class="sheet-footer">
           <span id="clarityPrompt">Was this triage clear and actionable?</span>
           <div style="display:flex; gap:8px;">
-            <button class="btn-outline" id="voteYesBtn" style="padding:5px 11px; font-size:0.78rem;">Clear — Unstuck</button>
+            <button class="btn-outline" id="voteYesBtn" style="padding:5px 11px; font-size:0.78rem;">Clear &amp; Unstuck</button>
             <button class="btn-outline" id="voteNoBtn" style="padding:5px 11px; font-size:0.78rem;">Still Unclear</button>
           </div>
         </footer>
+
+        <div class="legal-footnote">
+          <span>Informational reading aid only, not legal, tax, medical, or financial advice. AI and OCR can misread scans; verify dates &amp; balances on your original notice.</span>
+          <button class="text-link" id="inlinePolicyBtn">Privacy &amp; Limits</button>
+        </div>
       `;
+
+      document.getElementById("inlinePolicyBtn").onclick = () => {
+        document.getElementById("policyModal").classList.add("open");
+      };
 
       const mq = document.getElementById("mainQuoteChip");
       if (mq && vQuote) mq.onclick = () => focusQuoteInSource(vQuote);
@@ -2073,7 +2297,7 @@ Return ONLY valid JSON:
       }
 
       document.getElementById("saveCodeBtn").onclick = async () => {
-        const code = "UF-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+        const code = "UF" + Math.random().toString(36).substring(2, 7).toUpperCase();
         const record = {
           resume_code: code,
           verdict: doc.verdict,
@@ -2096,7 +2320,7 @@ Return ONLY valid JSON:
             });
           } catch (_) {}
         }
-        alert(`24-Hour Reference Code: ${code}\n\nOnly the redacted step list is stored; document text is never retained.`);
+        alert(`24 Hour Reference Code: ${code}\n\nOnly the redacted step list is stored; document text is never retained.`);
       };
 
       const stuckBtn = document.getElementById("stuckBtn");
@@ -2139,17 +2363,17 @@ Return ONLY valid JSON:
               messages: [
                 {
                   role: "system",
-                  content: 'Give ONE practical fallback step (<= 28 words) grounded in the document. Return JSON: { "fallback_step": "..." }'
+                  content: 'Give ONE practical fallback step (<= 28 words) grounded in the document without dashes or hyphens. Return JSON: { "fallback_step": "..." }'
                 },
                 { role: "user", content: `DOCUMENT:\n${doc.raw_text}\n\nSTEP:\n${step?.instruction}\n\nOBSTACLE:\n${val}` }
               ]
             });
             const parsed = parseJsonSafe(data?.choices?.[0]?.message?.content);
-            blockerReply.innerHTML = `<strong>Alternative action:</strong> ${esc(parsed.fallback_step)}`;
+            blockerReply.innerHTML = `<strong>Alternative action:</strong> ${esc(cleanCopy(parsed.fallback_step))}`;
             return;
           } catch (_) {}
         }
-        blockerReply.innerHTML = `<strong>Alternative action:</strong> Contact ${esc(doc.contact?.organization_or_role || "the sender")} (${esc(doc.contact?.details_in_doc || "see letterhead")}) regarding "${esc(val)}".`;
+        blockerReply.innerHTML = `<strong>Alternative action:</strong> Contact ${esc(doc.contact?.organization_or_role || "the sender")} (${esc(doc.contact?.details_in_doc || "see letterhead")}) regarding "${esc(cleanCopy(val))}".`;
       };
 
       document.querySelectorAll(".date-q").forEach(el => {
@@ -2195,6 +2419,11 @@ Return ONLY valid JSON:
       document.getElementById("voteNoBtn").onclick = () => vote(false);
     }
 
+    // Policy & Scope Modal
+    const policyModal = document.getElementById("policyModal");
+    document.getElementById("openPolicyModalBtn").onclick = () => policyModal.classList.add("open");
+    document.getElementById("closePolicyModalBtn").onclick = () => policyModal.classList.remove("open");
+
     // Resume Modal
     const resumeModal = document.getElementById("resumeModal");
     document.getElementById("openResumeModalBtn").onclick = () => resumeModal.classList.add("open");
@@ -2226,16 +2455,16 @@ Return ONLY valid JSON:
       }
 
       if (!rec) {
-        alert(`No active 24-hour record found for ${code}.`);
+        alert(`No active 24 hour record found for ${code}.`);
         return;
       }
 
       currentDoc = {
         segment: "resumed",
         verdict: rec.verdict,
-        verdict_label: rec.verdict.replace(/_/g, " "),
-        plain_purpose: rec.plain_purpose,
-        verdict_rationale: { why: `Restored from 24-hour reference ${code}.`, exact_quote: null },
+        verdict_label: cleanCopy(rec.verdict.replace(/_/g, " ")),
+        plain_purpose: cleanCopy(rec.plain_purpose),
+        verdict_rationale: { why: `Restored from 24 hour reference ${code}.`, exact_quote: null },
         missing_context: { has_gap: false },
         manageable_steps: rec.steps_json || [],
         contact: { organization_or_role: "See original notice", details_in_doc: "Not stored in 24h reference" },
