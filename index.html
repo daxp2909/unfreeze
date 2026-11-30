@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Unfreeze — Triage &amp; Unstick Administrative Paperwork</title>
   <!-- =====================================================================
-       EDIT THESE LINES DIRECTLY ON GITHUB.COM (Click Pencil Icon ✏️)
-       Because GROQ_API_KEY is stored inside Supabase -> Edge Functions -> Secrets,
-       you do NOT put any Groq key here—ONLY your Supabase URL & Key!
+       EDIT THESE 2 LINES DIRECTLY ON GITHUB.COM (Click Pencil Icon ✏️)
+       1. Paste your SUPABASE_ANON_KEY
+       2. Paste your EXACT Edge Function URL (or slug) from Supabase -> Invoke function!
        ===================================================================== -->
   <script>
     window.PUBLIC_CONFIG = {
-      SUPABASE_URL: "https://fvovdlkknnvjxktccdfa.supabase.co",                  // e.g. "https://abcdefghijklm.supabase.co"
-      SUPABASE_ANON_KEY: "sb_publishable_UCurtX1dCaomydylGSrsLQ_aiQZh7Q2",             // e.g. "eyJhbGciOi..." or "sb_publishable_..."
-      EDGE_FUNCTION_NAME: "unfreeze-ai", // Name (or full URL) of your Edge Function in Supabase
-      USE_SUPABASE_EDGE_PROXY: true      // Automatically calls Groq via your Supabase Secret!
+      SUPABASE_URL: "https://fvovdlkknnvjxktccdfa.supabase.co",
+      SUPABASE_ANON_KEY: "sb_publishable_UCurtX1dCaomydylGSrsLQ_aiQZh7Q2",             // <-- Paste your Supabase anon / publishable key here
+      EDGE_FUNCTION_NAME: "https://fvovdlkknnvjxktccdfa.supabase.co/functions/v1/unfreeze-ai", // <-- Paste the EXACT https://fvovdlkknnvjxktccdfa.supabase.co/functions/v1/YOUR-SLUG URL here!
+      USE_SUPABASE_EDGE_PROXY: true
     };
   </script>
   <style>
@@ -808,9 +808,9 @@ mark.source-hit {
           <div class="field-group">
             <label>Groq Model (Called via Your Supabase Secret)</label>
             <select id="cfgGroqModel">
-              <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (Recommended JSON)</option>
-              <option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option>
-              <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (Ultra-fast)</option>
+              <option value="openai/gpt-oss-120b">openai/gpt-oss-120b (Free/Dev Default)</option>
+              <option value="openai/gpt-oss-20b">openai/gpt-oss-20b (Ultra-fast 1000 tok/s)</option>
+              <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b (Multimodal + JSON)</option>
             </select>
           </div>
         </div>
@@ -885,7 +885,7 @@ mark.source-hit {
   </div>
 
   <script>
-const PUBLIC_CONFIG = window.PUBLIC_CONFIG || { SUPABASE_URL: "", SUPABASE_ANON_KEY: "", EDGE_FUNCTION_NAME: "unfreeze-ai", USE_SUPABASE_EDGE_PROXY: true };
+const PUBLIC_CONFIG = window.PUBLIC_CONFIG || { SUPABASE_URL: "https://fvovdlkknnvjxktccdfa.supabase.co", SUPABASE_ANON_KEY: "", EDGE_FUNCTION_NAME: "unfreeze-ai", USE_SUPABASE_EDGE_PROXY: true };
 
 // ==================== GOLDEN VALIDATION SAMPLES ====================
 
@@ -1637,8 +1637,19 @@ function analyzeOfflineHeuristic(rawText) {
 // ============================================================================
 
 const GROQ_DIRECT_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_TEXT_MODEL = "llama-3.3-70b-versatile";
+const DEFAULT_TEXT_MODEL = "openai/gpt-oss-120b";
 const DEFAULT_VISION_MODEL = "qwen/qwen3.8-27b";
+
+function parseJsonSafe(rawContent) {
+  const txt = String(rawContent || "").trim();
+  try {
+    return JSON.parse(txt);
+  } catch (_) {
+    const match = txt.match(/\{[\s\S]*\}/);
+    if (match) return JSON.parse(match[0]);
+    throw new Error("Model did not return valid JSON.");
+  }
+}
 
 const TRIAGE_SYSTEM_PROMPT = `You are Unfreeze, a calm, non-judgmental administrative document triage assistant built to cure "paperwork brain rot" (reading paralysis and mail anxiety).
 
@@ -1726,7 +1737,7 @@ function resolveEdgeFunctionUrl(config) {
   return `${baseUrl}/functions/v1/${fnRaw.replace(/^\/+/, "")}`;
 }
 
-async function callGroqChat(payload, config) {
+async function callGroqChatOnce(payload, config) {
   const hasDirectGroqKey = Boolean(config?.groqApiKey && config.groqApiKey.trim().length > 10);
   const hasSupabase = Boolean(config?.supabaseUrl && config?.supabaseAnonKey);
   const useEdgeProxy = hasSupabase && (config?.useEdgeProxy !== false) && !hasDirectGroqKey;
@@ -1738,7 +1749,6 @@ async function callGroqChat(payload, config) {
       "Content-Type": "application/json",
       "apikey": anonKey
     };
-    // Only attach Bearer header if key is a JWT (eyJ...); sb_publishable_ keys work via apikey header
     if (anonKey.startsWith("eyJ")) {
       headers["Authorization"] = `Bearer ${anonKey}`;
     }
@@ -1752,7 +1762,7 @@ async function callGroqChat(payload, config) {
       });
     } catch (netErr) {
       throw new Error(
-        `Could not reach Supabase Edge Function (${fnUrl}). Check that your Edge Function is deployed and named '${config?.edgeFunctionName || "unfreeze-ai"}', and CORS/JWT verification is disabled on the function.`
+        `Could not reach Supabase Edge Function (${fnUrl}). Check your exact Function URL under Supabase -> Edge Functions -> Overview/Settings.`
       );
     }
 
@@ -1763,16 +1773,18 @@ async function callGroqChat(payload, config) {
 
     if (res.status === 404) {
       throw new Error(
-        `Supabase returned 404 Not Found for '${fnUrl}'. In Supabase -> Edge Functions, check the exact Function URL/slug (e.g. if Supabase named it 'clever-worker', paste that name or URL in ⚙️ Setup).`
+        `Supabase returned 404 Not Found for '${fnUrl}'. Because renaming a function in Supabase Settings does NOT change its URL slug, copy the exact https://fvovdlkknnvjxktccdfa.supabase.co/functions/v1/... URL from 'Invoke function' and paste it into EDGE_FUNCTION_NAME (or ⚙️ Setup).`
       );
     }
     if (res.status === 401) {
       throw new Error(
-        `Supabase returned 401 Unauthorized on '${fnUrl}'. Fix in Supabase Dashboard -> Edge Functions -> click your function -> Details/Settings -> turn OFF 'Enforce JWT Verification' and Save.`
+        `Supabase returned 401 Unauthorized on '${fnUrl}'. Turn OFF 'Verify JWT with legacy secret' in Edge Functions -> Settings and click Save.`
       );
     }
     if (!res.ok || data.error) {
-      throw new Error(data.error?.message || data.error || `Edge Function HTTP ${res.status}`);
+      const err = new Error(data.error?.message || data.error || `Edge Function HTTP ${res.status}`);
+      err.code = data.error?.code || "";
+      throw err;
     }
     return data;
   }
@@ -1792,9 +1804,35 @@ async function callGroqChat(payload, config) {
 
   const data = await res.json();
   if (!res.ok || data.error) {
-    throw new Error(data.error?.message || `Groq API error (${res.status})`);
+    const err = new Error(data.error?.message || `Groq API error (${res.status})`);
+    err.code = data.error?.code || "";
+    throw err;
   }
   return data;
+}
+
+async function callGroqChat(payload, config) {
+  const fallbacks = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+  try {
+    return await callGroqChatOnce(payload, config);
+  } catch (err) {
+    const isModelMissing =
+      err.code === "model_not_found" || /model .* does not exist|do not have access/i.test(err.message || "");
+    if (!isModelMissing) throw err;
+
+    for (const altModel of fallbacks) {
+      if (altModel === payload.model) continue;
+      try {
+        return await callGroqChatOnce({ ...payload, model: altModel }, config);
+      } catch (retryErr) {
+        const stillMissing =
+          retryErr.code === "model_not_found" ||
+          /model .* does not exist|do not have access/i.test(retryErr.message || "");
+        if (!stillMissing) throw retryErr;
+      }
+    }
+    throw err;
+  }
 }
 function isAiConfigured(config) {
   const hasDirectGroqKey = Boolean(config?.groqApiKey && config.groqApiKey.trim().length > 10);
@@ -1841,7 +1879,7 @@ async function analyzeDocumentWithGroq(rawText, config) {
   );
 
   const content = data?.choices?.[0]?.message?.content || "{}";
-  const parsed = JSON.parse(content);
+  const parsed = parseJsonSafe(content);
   return enforceReleaseGates(parsed, rawText);
 }
 
@@ -1908,7 +1946,7 @@ async function askGroundedQuestionWithGroq(rawText, question, config) {
     config
   );
 
-  return JSON.parse(data?.choices?.[0]?.message?.content || '{"answer":"Could not parse answer.","exact_quote":null}');
+  return parseJsonSafe(data?.choices?.[0]?.message?.content || '{"answer":"Could not parse answer.","exact_quote":null}');
 }
 
 /**
@@ -1937,7 +1975,7 @@ Return JSON: { "fallback_step": "..." }`
     config
   );
 
-  return JSON.parse(data?.choices?.[0]?.message?.content || '{"fallback_step":"Check the contact details on the notice to ask for an alternative way to complete this step."}');
+  return parseJsonSafe(data?.choices?.[0]?.message?.content || '{"fallback_step":"Check the contact details on the notice to ask for an alternative way to complete this step."}');
 }
 
 // ==================== SUPABASE REST CLIENT ====================
@@ -2130,7 +2168,7 @@ async function loadEphemeralStepLink(code, config) {
 
 // ==================== UI & PROGRESSIVE DISCLOSURE APP ====================
 
-const CFG_STORAGE_KEY = "unfreeze_freetier_cfg_v2";
+const CFG_STORAGE_KEY = "unfreeze_freetier_cfg_v3";
 
 function loadConfig() {
   const defaults = {
@@ -2950,5 +2988,5 @@ logTelemetryEvent(
   appConfig
 );
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a62964f51b7b3fed',t:'MTc5NjAzNjkwOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a62964f51b7b3fed',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6297b8f39f9a76a',t:'MTc5NjAzNzgzNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6297b8f39f9a76a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
