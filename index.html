@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Unfreeze — Triage &amp; Unstick Administrative Paperwork</title>
   <!-- =====================================================================
-       EDIT THESE 3 LINES DIRECTLY ON GITHUB.COM (Click Pencil Icon ✏️)
-       ❌ NEVER put your Groq key (gsk_...) here! Keep GROQ_API_KEY in Supabase Secrets.
+       EDIT THESE LINES DIRECTLY ON GITHUB.COM (Click Pencil Icon ✏️)
+       Because GROQ_API_KEY is stored inside Supabase -> Edge Functions -> Secrets,
+       you do NOT put any Groq key here—ONLY your Supabase URL & Key!
        ===================================================================== -->
   <script>
     window.PUBLIC_CONFIG = {
-      SUPABASE_URL: "https://fvovdlkknnvjxktccdfa.supabase.co",               // Paste your https://xxxx.supabase.co URL here
-      SUPABASE_ANON_KEY: "sb_publishable_UCurtX1dCaomydylGSrsLQ_aiQZh7Q2",          // Paste your Supabase anon / publishable key here
-      USE_SUPABASE_EDGE_PROXY: false  // Change false -> true after deploying unfreeze-ai in Supabase
+      SUPABASE_URL: "https://fvovdlkknnvjxktccdfa.supabase.co",                  // e.g. "https://abcdefghijklm.supabase.co"
+      SUPABASE_ANON_KEY: "sb_publishable_UCurtX1dCaomydylGSrsLQ_aiQZh7Q2",             // e.g. "eyJhbGciOi..." or "sb_publishable_..."
+      EDGE_FUNCTION_NAME: "unfreeze-ai", // Name (or full URL) of your Edge Function in Supabase
+      USE_SUPABASE_EDGE_PROXY: true      // Automatically calls Groq via your Supabase Secret!
     };
   </script>
   <style>
@@ -779,55 +781,60 @@ mark.source-hit {
     <!-- Drawer 1: Free-Tier Groq + Supabase Configuration -->
     <section class="drawer-panel" id="setupDrawer">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong>⚙️ Free-Tier Stack Configuration (Groq API + Supabase + GitHub Pages)</strong>
+        <strong>⚙️ Connection Status &amp; Diagnostics (Supabase Edge Proxy → Groq Secret)</strong>
         <button class="btn-secondary" id="closeSetupBtn">Close</button>
       </div>
       <p style="font-size:0.81rem; color:var(--text-muted); margin:6px 0 12px;">
-        Keys entered here stay in your browser session only (never committed to GitHub). For public GitHub Pages hosting without exposing your Groq key, deploy <code>supabase/functions/unfreeze-ai</code> and check "Use Supabase Edge Proxy".
+        Since your <code>GROQ_API_KEY</code> is saved inside <strong>Supabase → Edge Functions → Secrets</strong>, you do <strong>not</strong> need to enter a Groq key here! Only your public Supabase URL &amp; Key are needed.
       </p>
 
       <div class="setup-grid">
         <div>
           <div class="field-group">
-            <label>Groq API Key (Free at console.groq.com/keys)</label>
-            <input type="password" id="cfgGroqKey" placeholder="gsk_..." autocomplete="off" />
+            <label>Supabase Project URL</label>
+            <input type="url" id="cfgSbUrl" placeholder="https://your-project.supabase.co" />
           </div>
           <div class="field-group">
-            <label>Groq Text Model</label>
+            <label>Supabase Anon / Publishable Key</label>
+            <input type="password" id="cfgSbKey" placeholder="eyJhbGciOi... or sb_publishable_..." autocomplete="off" />
+          </div>
+        </div>
+
+        <div>
+          <div class="field-group">
+            <label>Supabase Edge Function Name or Full URL</label>
+            <input type="text" id="cfgEdgeFnName" value="unfreeze-ai" placeholder="unfreeze-ai (or full https://.../functions/v1/... URL)" />
+          </div>
+          <div class="field-group">
+            <label>Groq Model (Called via Your Supabase Secret)</label>
             <select id="cfgGroqModel">
               <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (Recommended JSON)</option>
               <option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option>
               <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (Ultra-fast)</option>
             </select>
           </div>
-          <div class="field-group">
-            <label>Groq Vision Model (for Photo Uploads)</label>
-            <input type="text" id="cfgGroqVisionModel" value="qwen/qwen3.8-27b" />
-          </div>
-        </div>
-
-        <div>
-          <div class="field-group">
-            <label>Supabase Project URL (Free Tier)</label>
-            <input type="url" id="cfgSbUrl" placeholder="https://your-project.supabase.co" />
-          </div>
-          <div class="field-group">
-            <label>Supabase Publishable / Anon Key</label>
-            <input type="password" id="cfgSbKey" placeholder="eyJhbGciOi..." autocomplete="off" />
-          </div>
-          <div class="field-group" style="margin-top:14px;">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
-              <input type="checkbox" id="cfgUseProxy" style="width:auto;" />
-              <span>Use Supabase Edge Function Proxy (<code>/functions/v1/unfreeze-ai</code>)</span>
-            </label>
-          </div>
         </div>
       </div>
 
+      <details style="margin:6px 0 10px; font-size:0.8rem; color:var(--text-muted);">
+        <summary style="cursor:pointer;">Optional local testing only: Override with direct Groq API Key &amp; Vision Model</summary>
+        <div class="setup-grid" style="margin-top:8px;">
+          <div class="field-group">
+            <label>Direct Groq Key (Leave blank when using Supabase Secret!)</label>
+            <input type="password" id="cfgGroqKey" placeholder="Leave blank — using Supabase Secret" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label>Groq Vision Model</label>
+            <input type="text" id="cfgGroqVisionModel" value="qwen/qwen3.8-27b" />
+          </div>
+        </div>
+      </details>
+
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:8px;">
-        <span id="cfgFeedbackMsg" style="font-size:0.81rem; color:var(--accent);"></span>
-        <div style="display:flex; gap:8px;">
+        <span id="cfgFeedbackMsg" style="font-size:0.82rem; font-weight:550; color:var(--accent);"></span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn-secondary" id="loadResumePromptBtn">Load 24h Step Code</button>
+          <button class="btn-secondary" id="testPingBtn">🔌 Test Live Connection</button>
           <button class="btn-primary" id="saveConfigBtn">Save &amp; Apply</button>
         </div>
       </div>
@@ -878,22 +885,9 @@ mark.source-hit {
   </div>
 
   <script>
-// ==================== 1. EDIT THESE 3 LINES DIRECTLY IN GITHUB ====================
+const PUBLIC_CONFIG = window.PUBLIC_CONFIG || { SUPABASE_URL: "", SUPABASE_ANON_KEY: "", EDGE_FUNCTION_NAME: "unfreeze-ai", USE_SUPABASE_EDGE_PROXY: true };
 
-// ============================================================================
-// PUBLIC FRONTEND CONFIG (Safe to commit to GitHub Pages!)
-//
-// ✅ SAFE HERE: Your Supabase Project URL + Supabase Anon/Publishable Key
-//    (Protected by Row-Level Security in supabase/schema.sql)
-//
-// ❌ NEVER PUT YOUR GROQ_API_KEY (gsk_...) IN THIS FILE!
-//    Put GROQ_API_KEY inside Supabase -> Edge Functions -> Secrets instead,
-//    and set USE_SUPABASE_EDGE_PROXY = true below!
-// ============================================================================
-const PUBLIC_CONFIG = window.PUBLIC_CONFIG || { SUPABASE_URL: "", SUPABASE_ANON_KEY: "", USE_SUPABASE_EDGE_PROXY: false };
-
-
-// ==================== 2. GOLDEN VALIDATION SAMPLES ====================
+// ==================== GOLDEN VALIDATION SAMPLES ====================
 
 // Golden Validation Segments (Stage 4 & Stage 6 Benchmark Suite)
 const GOLDEN_SAMPLES = [
@@ -1363,8 +1357,7 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
   }
 ];
 
-
-// ==================== 3. SAFETY GATES & QUOTE VERIFIER ====================
+// ==================== SAFETY GATES & QUOTE VERIFIER ====================
 
 // ============================================================================
 // Stage 6 Deterministic Safety & Quote Verification Engine (US-08, US-19, US-20)
@@ -1635,8 +1628,7 @@ function analyzeOfflineHeuristic(rawText) {
   );
 }
 
-
-// ==================== 4. GROQ AI & VISION CLIENT ====================
+// ==================== GROQ AI & VISION CLIENT ====================
 
 // ============================================================================
 // Groq Free-Tier Client (Direct Browser Key OR Supabase Edge Function Proxy)
@@ -1725,29 +1717,68 @@ Return ONLY a valid JSON object matching this exact structure:
   ]
 }`;
 
+function resolveEdgeFunctionUrl(config) {
+  const fnRaw = (config?.edgeFunctionName || "unfreeze-ai").trim();
+  if (fnRaw.startsWith("https://")) {
+    return fnRaw;
+  }
+  const baseUrl = (config?.supabaseUrl || "").trim().replace(/\/+$/, "");
+  return `${baseUrl}/functions/v1/${fnRaw.replace(/^\/+/, "")}`;
+}
+
 async function callGroqChat(payload, config) {
-  const useEdgeProxy = Boolean(config?.useEdgeProxy && config?.supabaseUrl && config?.supabaseAnonKey);
+  const hasDirectGroqKey = Boolean(config?.groqApiKey && config.groqApiKey.trim().length > 10);
+  const hasSupabase = Boolean(config?.supabaseUrl && config?.supabaseAnonKey);
+  const useEdgeProxy = hasSupabase && (config?.useEdgeProxy !== false) && !hasDirectGroqKey;
 
   if (useEdgeProxy) {
-    const baseUrl = config.supabaseUrl.replace(/\/+$/, "");
-    const res = await fetch(`${baseUrl}/functions/v1/unfreeze-ai`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${config.supabaseAnonKey}`,
-        "apikey": config.supabaseAnonKey
-      },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
+    const fnUrl = resolveEdgeFunctionUrl(config);
+    const anonKey = config.supabaseAnonKey.trim();
+    const headers = {
+      "Content-Type": "application/json",
+      "apikey": anonKey
+    };
+    // Only attach Bearer header if key is a JWT (eyJ...); sb_publishable_ keys work via apikey header
+    if (anonKey.startsWith("eyJ")) {
+      headers["Authorization"] = `Bearer ${anonKey}`;
+    }
+
+    let res;
+    try {
+      res = await fetch(fnUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload)
+      });
+    } catch (netErr) {
+      throw new Error(
+        `Could not reach Supabase Edge Function (${fnUrl}). Check that your Edge Function is deployed and named '${config?.edgeFunctionName || "unfreeze-ai"}', and CORS/JWT verification is disabled on the function.`
+      );
+    }
+
+    let data = {};
+    try {
+      data = await res.json();
+    } catch (_) {}
+
+    if (res.status === 404) {
+      throw new Error(
+        `Supabase returned 404 Not Found for '${fnUrl}'. In Supabase -> Edge Functions, check the exact Function URL/slug (e.g. if Supabase named it 'clever-worker', paste that name or URL in ⚙️ Setup).`
+      );
+    }
+    if (res.status === 401) {
+      throw new Error(
+        `Supabase returned 401 Unauthorized on '${fnUrl}'. Fix in Supabase Dashboard -> Edge Functions -> click your function -> Details/Settings -> turn OFF 'Enforce JWT Verification' and Save.`
+      );
+    }
     if (!res.ok || data.error) {
       throw new Error(data.error?.message || data.error || `Edge Function HTTP ${res.status}`);
     }
     return data;
   }
 
-  if (!config?.groqApiKey) {
-    throw new Error("Missing Groq API Key (open ⚙️ Free-Tier Setup to paste your key or enable Supabase proxy).");
+  if (!hasDirectGroqKey) {
+    throw new Error("Paste your Supabase URL & Anon Key in index.html (or ⚙️ Setup) so the app can call your Supabase Edge Function secret.");
   }
 
   const res = await fetch(GROQ_DIRECT_ENDPOINT, {
@@ -1766,10 +1797,26 @@ async function callGroqChat(payload, config) {
   return data;
 }
 function isAiConfigured(config) {
-  return Boolean(
-    (config?.groqApiKey && config.groqApiKey.trim().length > 10) ||
-      (config?.useEdgeProxy && config?.supabaseUrl && config?.supabaseAnonKey)
+  const hasDirectGroqKey = Boolean(config?.groqApiKey && config.groqApiKey.trim().length > 10);
+  const hasSupabaseProxy = Boolean(
+    config?.supabaseUrl &&
+      config.supabaseUrl.startsWith("https://") &&
+      config?.supabaseAnonKey &&
+      config.supabaseAnonKey.trim().length > 15 &&
+      config?.useEdgeProxy !== false
   );
+  return hasDirectGroqKey || hasSupabaseProxy;
+}
+async function testAiPing(config) {
+  const data = await callGroqChat(
+    {
+      model: config?.groqModel || DEFAULT_TEXT_MODEL,
+      temperature: 0,
+      messages: [{ role: "user", content: "Reply with the single word READY." }]
+    },
+    config
+  );
+  return data?.choices?.[0]?.message?.content?.trim() || "OK";
 }
 
 /**
@@ -1893,8 +1940,7 @@ Return JSON: { "fallback_step": "..." }`
   return JSON.parse(data?.choices?.[0]?.message?.content || '{"fallback_step":"Check the contact details on the notice to ask for an alternative way to complete this step."}');
 }
 
-
-// ==================== 5. SUPABASE REST CLIENT ====================
+// ==================== SUPABASE REST CLIENT ====================
 
 // ============================================================================
 // Supabase Free-Tier REST Client (Zero NPM Dependencies — Works on GitHub Pages)
@@ -1925,12 +1971,16 @@ function isSupabaseConfigured(config) {
 }
 
 function sbHeaders(anonKey, extra = {}) {
-  return {
+  const cleanKey = anonKey.trim();
+  const h = {
     "Content-Type": "application/json",
-    "apikey": anonKey.trim(),
-    "Authorization": `Bearer ${anonKey.trim()}`,
+    "apikey": cleanKey,
     ...extra
   };
+  if (cleanKey.startsWith("eyJ")) {
+    h["Authorization"] = `Bearer ${cleanKey}`;
+  }
+  return h;
 }
 
 /**
@@ -2078,19 +2128,19 @@ async function loadEphemeralStepLink(code, config) {
   throw new Error(`Code ${cleanCode} not found or expired (> 24h).`);
 }
 
+// ==================== UI & PROGRESSIVE DISCLOSURE APP ====================
 
-// ==================== 6. UI & PROGRESSIVE DISCLOSURE APP ====================
-
-const CFG_STORAGE_KEY = "unfreeze_freetier_cfg_v1";
+const CFG_STORAGE_KEY = "unfreeze_freetier_cfg_v2";
 
 function loadConfig() {
   const defaults = {
     groqApiKey: "",
     groqModel: DEFAULT_TEXT_MODEL,
     groqVisionModel: DEFAULT_VISION_MODEL,
-    supabaseUrl: PUBLIC_CONFIG.SUPABASE_URL || "",
-    supabaseAnonKey: PUBLIC_CONFIG.SUPABASE_ANON_KEY || "",
-    useEdgeProxy: Boolean(PUBLIC_CONFIG.USE_SUPABASE_EDGE_PROXY)
+    supabaseUrl: (PUBLIC_CONFIG.SUPABASE_URL || "").trim(),
+    supabaseAnonKey: (PUBLIC_CONFIG.SUPABASE_ANON_KEY || "").trim(),
+    edgeFunctionName: (PUBLIC_CONFIG.EDGE_FUNCTION_NAME || "unfreeze-ai").trim(),
+    useEdgeProxy: PUBLIC_CONFIG.USE_SUPABASE_EDGE_PROXY !== false
   };
   try {
     const raw = sessionStorage.getItem(CFG_STORAGE_KEY);
@@ -2101,7 +2151,8 @@ function loadConfig() {
         ...saved,
         supabaseUrl: saved.supabaseUrl || defaults.supabaseUrl,
         supabaseAnonKey: saved.supabaseAnonKey || defaults.supabaseAnonKey,
-        useEdgeProxy: saved.useEdgeProxy ?? defaults.useEdgeProxy
+        edgeFunctionName: saved.edgeFunctionName || defaults.edgeFunctionName,
+        useEdgeProxy: true
       };
     }
   } catch (_) {}
@@ -2150,14 +2201,12 @@ function updateStatusHeader() {
   const sbOk = isSupabaseConfigured(appConfig);
 
   dot.className = "dot" + (aiOk ? " ok" : "");
-  if (aiOk && sbOk) {
-    txt.textContent = "⚙️ Groq + Supabase Live";
+  if (sbOk) {
+    txt.textContent = "⚙️ Live (Supabase + Groq Secret)";
   } else if (aiOk) {
-    txt.textContent = "⚙️ Groq AI Live · Setup DB";
-  } else if (sbOk) {
-    txt.textContent = "⚙️ Supabase Live · Add Groq Key";
+    txt.textContent = "⚙️ Groq Direct Ready";
   } else {
-    txt.textContent = "⚙️ Connect Free Groq & Supabase";
+    txt.textContent = "⚙️ Add Supabase URL & Key";
   }
 }
 
@@ -2238,7 +2287,7 @@ async function handleRunLiveGroqOnCurrent() {
   if (!isAiConfigured(appConfig)) {
     document.getElementById("setupDrawer").classList.add("open");
     document.getElementById("cfgFeedbackMsg").textContent =
-      "Paste your free Groq API key (from console.groq.com/keys) to run live LLM extraction!";
+      "Add your Supabase Project URL & Anon Key (so it can call your Supabase Edge Function secret)!";
     return;
   }
   showError(null);
@@ -2281,7 +2330,7 @@ async function handleAnalyzeCustomInput() {
   if (pendingImageDataUrl) {
     if (!isAiConfigured(appConfig)) {
       document.getElementById("setupDrawer").classList.add("open");
-      showError("Photo OCR requires a free Groq API Key (uses Groq Vision model qwen/qwen3.8-27b). Paste your key above and click Unfreeze again!");
+      showError("Add your Supabase URL & Anon Key above so photo OCR can run via your Supabase Edge Function!");
       return;
     }
     setLoading(true, `Scanning photo with Groq Vision (${appConfig.groqVisionModel}) & triaging…`);
@@ -2759,13 +2808,25 @@ function renderOutput() {
 }
 
 // Setup & Metrics Drawers Wiring
+function readDrawerIntoConfig() {
+  return {
+    groqApiKey: document.getElementById("cfgGroqKey").value.trim(),
+    groqModel: document.getElementById("cfgGroqModel").value,
+    groqVisionModel: document.getElementById("cfgGroqVisionModel").value.trim() || DEFAULT_VISION_MODEL,
+    supabaseUrl: document.getElementById("cfgSbUrl").value.trim(),
+    supabaseAnonKey: document.getElementById("cfgSbKey").value.trim(),
+    edgeFunctionName: document.getElementById("cfgEdgeFnName").value.trim() || "unfreeze-ai",
+    useEdgeProxy: true
+  };
+}
+
 document.getElementById("openSetupBtn").onclick = () => {
   document.getElementById("cfgGroqKey").value = appConfig.groqApiKey || "";
   document.getElementById("cfgGroqModel").value = appConfig.groqModel || DEFAULT_TEXT_MODEL;
   document.getElementById("cfgGroqVisionModel").value = appConfig.groqVisionModel || DEFAULT_VISION_MODEL;
   document.getElementById("cfgSbUrl").value = appConfig.supabaseUrl || "";
   document.getElementById("cfgSbKey").value = appConfig.supabaseAnonKey || "";
-  document.getElementById("cfgUseProxy").checked = Boolean(appConfig.useEdgeProxy);
+  document.getElementById("cfgEdgeFnName").value = appConfig.edgeFunctionName || "unfreeze-ai";
   document.getElementById("setupDrawer").classList.toggle("open");
 };
 
@@ -2774,17 +2835,28 @@ document.getElementById("closeSetupBtn").onclick = () => {
 };
 
 document.getElementById("saveConfigBtn").onclick = () => {
-  appConfig = {
-    groqApiKey: document.getElementById("cfgGroqKey").value.trim(),
-    groqModel: document.getElementById("cfgGroqModel").value,
-    groqVisionModel: document.getElementById("cfgGroqVisionModel").value.trim() || DEFAULT_VISION_MODEL,
-    supabaseUrl: document.getElementById("cfgSbUrl").value.trim(),
-    supabaseAnonKey: document.getElementById("cfgSbKey").value.trim(),
-    useEdgeProxy: document.getElementById("cfgUseProxy").checked
-  };
+  appConfig = readDrawerIntoConfig();
   saveConfig(appConfig);
   updateStatusHeader();
-  document.getElementById("cfgFeedbackMsg").textContent = "✓ Saved in session! Try '+ Paste Text or Photo' or '⚡ Re-Analyze Live with Groq'.";
+  document.getElementById("cfgFeedbackMsg").textContent = "✓ Saved! Click '🔌 Test Live Connection' or '⚡ Re-Analyze Live with Groq'.";
+};
+
+document.getElementById("testPingBtn").onclick = async () => {
+  appConfig = readDrawerIntoConfig();
+  saveConfig(appConfig);
+  updateStatusHeader();
+  const msgEl = document.getElementById("cfgFeedbackMsg");
+  msgEl.style.color = "var(--accent)";
+  msgEl.textContent = "Testing Supabase Edge Function → Groq Secret…";
+  const t0 = Date.now();
+  try {
+    const reply = await testAiPing(appConfig);
+    msgEl.style.color = "#1c5436";
+    msgEl.textContent = `✅ Connected! Supabase Edge Function → Groq replied "${reply}" in ${Date.now() - t0}ms.`;
+  } catch (err) {
+    msgEl.style.color = "#7d271d";
+    msgEl.textContent = `❌ ${err.message}`;
+  }
 };
 
 document.getElementById("loadResumePromptBtn").onclick = async () => {
@@ -2878,5 +2950,5 @@ logTelemetryEvent(
   appConfig
 );
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a627fb7c4ed40ac9',t:'MTc5NjAyMjEwMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a627fb7c4ed40ac9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a62964f51b7b3fed',t:'MTc5NjAzNjkwOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a62964f51b7b3fed',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
