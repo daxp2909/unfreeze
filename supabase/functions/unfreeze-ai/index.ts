@@ -5,8 +5,9 @@
 // for: an allow-listed model, bounded message sizes, a capped output length, and
 // a per-client request rate.
 //
-// Assumptions to confirm against your deployment:
-//   - LLM_API_URL / LLM_API_KEY point at an OpenAI-compatible chat endpoint.
+// Provider: Groq (matches the live project, which already stores GROQ_API_KEY).
+// The live function on project fvovdlkknnvjxktccdfa is a simpler version of this
+// file. Replace it only after testing this one against the live project.
 //   - ALLOWED_ORIGINS is a comma-separated list of the site(s) serving index.html.
 //   - SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase at runtime.
 
@@ -24,8 +25,8 @@ const MAX_IMAGE_DATA_URL_CHARS = 13_000_000;
 const MAX_OUTPUT_TOKENS = 2_000;
 const RATE_LIMIT_PER_MINUTE = 20;
 
-const LLM_API_URL = Deno.env.get("LLM_API_URL") ?? "https://openrouter.ai/api/v1/chat/completions";
-const LLM_API_KEY = Deno.env.get("LLM_API_KEY") ?? "";
+const LLM_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+const LLM_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
 const ALLOWED_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "")
   .split(",")
   .map(s => s.trim())
@@ -95,7 +96,7 @@ Deno.serve(async req => {
   if (ALLOWED_ORIGINS.length && (!origin || !ALLOWED_ORIGINS.includes(origin))) {
     return fail(403, "origin_not_allowed", "This site is not allowed to use the service.", origin);
   }
-  if (!LLM_API_KEY) return fail(500, "not_configured", "Model provider key is not set.", origin);
+  if (!LLM_API_KEY) return fail(500, "not_configured", "GROQ_API_KEY is not set.", origin);
 
   const declared = Number(req.headers.get("content-length") ?? "0");
   if (declared > MAX_BODY_BYTES) return fail(413, "payload_too_large", "Request is too large.", origin);

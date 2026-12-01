@@ -5,6 +5,17 @@
 -- is available to anyone who views the page source.
 
 -- ---------------------------------------------------------------------------
+-- 0. Remove the permissive policies that exist on the live project.
+--    "Allow anon read non-expired links" let any visitor list every live reference record.
+--    "Allow anon select telemetry" let any visitor read all telemetry rows.
+-- ---------------------------------------------------------------------------
+drop policy if exists "Allow anon read non-expired links" on public.ephemeral_unstuck_links;
+drop policy if exists "Allow anon update step progress" on public.ephemeral_unstuck_links;
+drop policy if exists "Allow anon insert ephemeral links" on public.ephemeral_unstuck_links;
+drop policy if exists "Allow anon select telemetry" on public.pdlc_telemetry_events;
+drop policy if exists "Allow anon insert telemetry" on public.pdlc_telemetry_events;
+
+-- ---------------------------------------------------------------------------
 -- 1. Reference records ("Save 24h Reference")
 -- ---------------------------------------------------------------------------
 alter table public.ephemeral_unstuck_links

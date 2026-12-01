@@ -40,11 +40,11 @@ Deploy steps (Supabase CLI):
 ```bash
 supabase link --project-ref <ref>
 supabase db push                       # applies the migration
-supabase secrets set LLM_API_KEY=... ALLOWED_ORIGINS=https://your-site.example
-supabase functions deploy unfreeze-ai
+supabase secrets set ALLOWED_ORIGINS=https://daxp2909.github.io   # GROQ_API_KEY is already set
+supabase functions deploy unfreeze-ai --no-verify-jwt
 ```
 
-Check the function's `LLM_API_URL` default (`openrouter.ai`) against the provider you actually use.
+The function calls Groq and reads `GROQ_API_KEY`, which the project already has.
 The migration needs review on your own project before you apply it. Confirm that the
 `ephemeral_unstuck_links` and `pdlc_telemetry_events` columns match the migration.
 
