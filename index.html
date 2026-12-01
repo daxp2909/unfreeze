@@ -203,6 +203,7 @@
     }
 
     .upload-bar {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -219,8 +220,19 @@
       border-color: var(--ink);
     }
 
+    /* Visually hidden but still focusable, so keyboard users can reach the upload control. */
     .upload-bar input {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .upload-bar:focus-within {
+      outline: 2px solid var(--cobalt);
+      outline-offset: 2px;
     }
 
     .upload-meta {
@@ -965,6 +977,8 @@
 
     const DEFAULT_TEXT_MODEL = "openai/gpt-oss-120b";
     const DEFAULT_VISION_MODEL = "qwen/qwen3.8-27b";
+    // Tried in order when the requested model is unavailable to this account.
+    const TEXT_MODEL_FALLBACKS = [DEFAULT_TEXT_MODEL, "openai/gpt-oss-20b", DEFAULT_VISION_MODEL];
 
     // ==================== REFERENCE SPECIMENS ====================
     const GOLDEN_SAMPLES = [
@@ -1391,8 +1405,12 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
         .toLowerCase();
     }
 
+    function asObjectArray(v) {
+      return Array.isArray(v) ? v.filter(x => x && typeof x === "object" && !Array.isArray(x)) : [];
+    }
+
     function verifySubstringQuote(rawText, quote) {
-      if (!quote || !rawText) return { verified: false };
+      if (typeof quote !== "string" || !quote || !rawText) return { verified: false };
       const rawStr = String(rawText);
       const qStr = String(quote).trim();
       if (qStr.length < 4) return { verified: false };
@@ -1406,7 +1424,9 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
       return String(str)
         .replace(/\s*[—–−]\s*/g, ", ")
         .replace(/\s+-\s+/g, ", ")
-        .replace(/-/g, " ")
+        // Only plain alphabetic compounds ("well-known") lose their hyphen.
+        // Phone numbers, dates, IDs and domains such as "my-site.gov" keep it.
+        .replace(/(^|[\s(])([A-Za-z]+(?:-[A-Za-z]+)+)(?=$|[\s),;:!?])/g, (m, pre, word) => pre + word.replace(/-/g, " "))
         .replace(/\s{2,}/g, " ")
         .trim();
     }
@@ -1439,7 +1459,20 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
 
       out.verdict_rationale = out.verdict_rationale || {};
       out.verdict_rationale.why = cleanCopy(out.verdict_rationale.why);
+      if (typeof out.verdict_rationale.exact_quote !== "string") out.verdict_rationale.exact_quote = null;
       out.verdict_rationale._quote_verified = verifySubstringQuote(safeRaw, out.verdict_rationale.exact_quote).verified;
+
+      // A "no action" verdict must be backed by a verbatim quote that really appears in the document.
+      if (out.verdict === "NO_ACTION_APPARENT" && !out.verdict_rationale._quote_verified) {
+        out.verdict = "UNCLEAR";
+        out.verdict_label = "Unverified / Manual Check Needed";
+        out.missing_context = {
+          has_gap: true,
+          title: "Basis not found in text",
+          detail: "The quote given for this conclusion could not be matched to the document text.",
+          smallest_resolution: "Read the full notice yourself, or paste the complete text again."
+        };
+      }
 
       if (out.missing_context) {
         out.missing_context.title = cleanCopy(out.missing_context.title);
@@ -1447,7 +1480,8 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
         out.missing_context.smallest_resolution = cleanCopy(out.missing_context.smallest_resolution);
       }
 
-      if (!Array.isArray(out.manageable_steps) || out.manageable_steps.length === 0) {
+      out.manageable_steps = asObjectArray(out.manageable_steps);
+      if (out.manageable_steps.length === 0) {
         out.manageable_steps = [
           {
             step_number: 1,
@@ -1467,18 +1501,19 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
 
       out.manageable_steps.forEach(s => {
         s.instruction = cleanCopy(s.instruction);
-        s.blockers = Array.isArray(s.blockers) ? s.blockers : [];
+        s.blockers = asObjectArray(s.blockers);
         s.blockers.forEach(b => {
           b.obstacle_label = cleanCopy(b.obstacle_label);
           b.fallback_step = cleanCopy(b.fallback_step);
         });
       });
 
-      out.dates = Array.isArray(out.dates) ? out.dates : [];
+      out.dates = asObjectArray(out.dates);
       out.dates.forEach(d => {
         d.date_text = cleanCopy(d.date_text);
         d.type_label = cleanCopy(d.type_label);
         d.meaning = cleanCopy(d.meaning);
+        if (typeof d.exact_quote !== "string") d.exact_quote = null;
         d._quote_verified = verifySubstringQuote(safeRaw, d.exact_quote).verified;
       });
 
@@ -1489,13 +1524,16 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
       };
       out.consequences_if_ignored.summary = cleanCopy(out.consequences_if_ignored.summary);
 
-      out.sender_expectations = Array.isArray(out.sender_expectations) ? out.sender_expectations : [];
+      out.sender_expectations = asObjectArray(out.sender_expectations);
+      out.sender_expectations.forEach(ex => {
+        if (typeof ex.exact_quote !== "string") ex.exact_quote = null;
+      });
       out.sender_expectations.forEach(ex => {
         ex.summary = cleanCopy(ex.summary);
         ex._quote_verified = verifySubstringQuote(safeRaw, ex.exact_quote).verified;
       });
 
-      out.jargon_in_context = Array.isArray(out.jargon_in_context) ? out.jargon_in_context : [];
+      out.jargon_in_context = asObjectArray(out.jargon_in_context);
       out.jargon_in_context.forEach(j => {
         j.term = cleanCopy(j.term);
         j.meaning_in_context = cleanCopy(j.meaning_in_context);
@@ -1519,7 +1557,8 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
       const sentences = clean.split(/(?<=[.!\n])/).map(s => s.trim()).filter(Boolean);
 
       const isNotBill = /not a bill|do not send payment|for your information only/i.test(clean);
-      const isOptional = /optional and not required|independent.*marketer|unsubscribe/i.test(clean);
+      // "unsubscribe" is deliberately NOT a no-action signal: it appears in footers of bills too.
+      const isOptional = /optional and not required|independent.*marketer/i.test(clean);
       const hasMissingPage = /page 1 of [2-9]|printed on page 2|see page 2/i.test(clean) && !/page 2\b[\s\S]{30,}/i.test(clean);
       const hasAction = /must submit|action required|amount due|due date|no later than|postmarked|pay by/i.test(clean);
 
@@ -1527,18 +1566,19 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
       let verdict_label = "Unclear / Manual Check Needed";
       let why = "No unambiguous obligation or 'no action' clause was matched in this excerpt.";
 
+      // Order matters: when both signals appear, the conservative (action) reading wins.
       if (hasMissingPage || clean.length < 55) {
         verdict = "UNCLEAR";
         verdict_label = "Incomplete / Missing Context";
         why = "Details appear cut off or on an unattached page. Safe status is never assumed on partial text.";
-      } else if (isNotBill || isOptional) {
-        verdict = "NO_ACTION_APPARENT";
-        verdict_label = "No Action Required";
-        why = "The text states no payment is due or that enrollment is optional.";
       } else if (hasAction) {
         verdict = "ACTION_NEEDED";
         verdict_label = "Action Appears Required";
         why = "Explicit requirement or deadline wording appears in the document.";
+      } else if (isNotBill || isOptional) {
+        verdict = "NO_ACTION_APPARENT";
+        verdict_label = "No Action Required";
+        why = "The text states no payment is due or that enrollment is optional.";
       }
 
       const triggerSentence =
@@ -1569,6 +1609,7 @@ Please review the itemized adjustment table, Balance Due / Credit Summary, and m
       return enforceReleaseGates(
         {
           segment: "custom_local",
+          is_offline_estimate: true,
           verdict,
           verdict_label,
           plain_purpose: `Correspondence beginning: "${firstLine.slice(0, 80)}${firstLine.length > 80 ? "…" : ""}"`,
@@ -1670,10 +1711,58 @@ Return ONLY valid JSON:
       try {
         return JSON.parse(txt);
       } catch (_) {
-        const m = txt.match(/\{[\s\S]*\}/);
-        if (m) return JSON.parse(m[0]);
+        const candidate = extractFirstJsonObject(txt);
+        if (candidate) return JSON.parse(candidate);
         throw new Error("Invalid format");
       }
+    }
+
+    // Returns the first balanced {...} span, ignoring braces that sit inside JSON strings.
+    function extractFirstJsonObject(txt) {
+      const start = txt.indexOf("{");
+      if (start === -1) return null;
+      let depth = 0;
+      let inStr = false;
+      let escaped = false;
+      for (let i = start; i < txt.length; i++) {
+        const c = txt[i];
+        if (inStr) {
+          if (escaped) escaped = false;
+          else if (c === "\\") escaped = true;
+          else if (c === '"') inStr = false;
+          continue;
+        }
+        if (c === '"') inStr = true;
+        else if (c === "{") depth++;
+        else if (c === "}") {
+          depth--;
+          if (depth === 0) return txt.slice(start, i + 1);
+        }
+      }
+      return null;
+    }
+
+    // Short, unambiguous, high-entropy code for a saved reference (no 0/O/1/I).
+    function makeResumeCode() {
+      const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+      const bytes = new Uint8Array(10);
+      crypto.getRandomValues(bytes);
+      let body = "";
+      for (const b of bytes) body += alphabet[b % alphabet.length];
+      return "UF" + body;
+    }
+
+    // Logs a non-fatal failure for developers. The user-facing path is handled by the caller.
+    function reportSoft(context, err) {
+      console.warn(`[Unfreeze] ${context} failed:`, err && err.message ? err.message : err);
+    }
+
+    const REFERENCE_TTL_MS = 24 * 60 * 60 * 1000;
+
+    function isRecordLive(rec, nowMs = Date.now()) {
+      if (!rec || !rec.expires_at) return false;
+      const exp = Date.parse(rec.expires_at);
+      return Number.isFinite(exp) && exp > nowMs;
     }
 
     async function callEdgeModelOnce(payload) {
@@ -1693,7 +1782,7 @@ Return ONLY valid JSON:
     }
 
     async function callAiBackend(payload) {
-      const models = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
+      const models = TEXT_MODEL_FALLBACKS;
       try {
         return await callEdgeModelOnce(payload);
       } catch (err) {
@@ -1782,6 +1871,8 @@ Return ONLY valid JSON:
     let activeQuote = currentDoc.verdict_rationale?.exact_quote || null;
     let renderStartMs = Date.now();
     let pendingImageDataUrl = null;
+    // Bumped whenever the displayed document changes, so late async replies are discarded.
+    let docGeneration = 0;
 
     function esc(s) {
       return String(s ?? "")
@@ -1959,6 +2050,7 @@ Return ONLY valid JSON:
 
     document.getElementById("analyzeBtn").onclick = async () => {
       setNotice(null);
+      docGeneration++;
       const rawInput = customTextarea.value.trim();
 
       if (!pendingImageDataUrl && !rawInput) {
@@ -1990,7 +2082,8 @@ Return ONLY valid JSON:
           renderStartMs = Date.now();
           renderOutput();
           logEvent("triage_rendered");
-        } catch (_) {
+        } catch (e) {
+          reportSoft("image analysis (AI)", e);
           setNotice("Could not transcribe that image clearly. Try a sharper page photo or paste the text directly.");
         } finally {
           setLoading(false);
@@ -2002,13 +2095,16 @@ Return ONLY valid JSON:
         setLoading(true, "EVALUATING OBLIGATIONS, DATES & SOURCE QUOTES...");
         try {
           currentDoc = await analyzeTextLive(rawInput);
-        } catch (_) {
+        } catch (e) {
+          reportSoft("text analysis (AI)", e);
           currentDoc = analyzeOfflineFallback(rawInput);
+          setNotice("AI analysis is unavailable right now, so this is an offline estimate. Read the full notice yourself before acting.");
         } finally {
           setLoading(false);
         }
       } else {
         currentDoc = analyzeOfflineFallback(rawInput);
+        setNotice("AI service is not connected, so this is an offline estimate. Read the full notice yourself before acting.");
       }
 
       currentStepIndex = 0;
@@ -2027,6 +2123,7 @@ Return ONLY valid JSON:
       box.className = "qa-output visible";
       box.textContent = "Checking source text...";
 
+      const gen = docGeneration;
       if (isBackendReady() && currentDoc.raw_text) {
         try {
           const data = await callAiBackend({
@@ -2043,10 +2140,15 @@ Return ONLY valid JSON:
             ]
           });
           const parsed = parseJsonSafe(data?.choices?.[0]?.message?.content);
-          showQaReply(parsed.answer, parsed.exact_quote);
+          if (typeof parsed.answer !== "string" || !parsed.answer.trim()) throw new Error("Empty answer");
+          if (gen !== docGeneration) return;
+          showQaReply(parsed.answer, typeof parsed.exact_quote === "string" ? parsed.exact_quote : null);
           return;
-        } catch (_) {}
+        } catch (e) {
+          reportSoft("Q&A (AI)", e);
+        }
       }
+      if (gen !== docGeneration) return;
 
       const preset = (currentDoc.qa_presets || []).find(p => p.q.toLowerCase() === q.toLowerCase());
       if (preset) {
@@ -2065,10 +2167,11 @@ Return ONLY valid JSON:
         if (sc > max) { max = sc; best = s; }
       });
 
+      // This is a word-overlap guess, not an answer. Say so, so it is never read as an AI conclusion.
       if (!best) {
         showQaReply("This document does not state that. Check any accompanying page or contact the sender directly.", null);
       } else {
-        showQaReply(`Stated in document: "${best}"`, best);
+        showQaReply(`AI answer unavailable. Closest sentence in the document (verify it yourself): "${best}"`, best);
       }
     }
 
@@ -2297,28 +2400,38 @@ Return ONLY valid JSON:
       }
 
       document.getElementById("saveCodeBtn").onclick = async () => {
-        const code = "UF" + Math.random().toString(36).substring(2, 7).toUpperCase();
+        const code = makeResumeCode();
+        const createdMs = Date.now();
         const record = {
           resume_code: code,
           verdict: doc.verdict,
           plain_purpose: doc.plain_purpose,
           steps_json: doc.manageable_steps,
-          current_step_index: currentStepIndex
+          current_step_index: currentStepIndex,
+          created_at: new Date(createdMs).toISOString(),
+          expires_at: new Date(createdMs + REFERENCE_TTL_MS).toISOString()
         };
         try {
           const map = JSON.parse(localStorage.getItem("uf_links") || "{}");
-          map[code] = record;
-          localStorage.setItem("uf_links", JSON.stringify(map));
-        } catch (_) {}
+          // Drop anything already expired before adding the new record.
+          const fresh = Object.fromEntries(Object.entries(map).filter(([, r]) => isRecordLive(r)));
+          fresh[code] = record;
+          localStorage.setItem("uf_links", JSON.stringify(fresh));
+        } catch (e) {
+          reportSoft("save reference (local)", e);
+        }
 
         if (isBackendReady()) {
           try {
-            await fetch(`${PUBLIC_CONFIG.SUPABASE_URL.trim().replace(/\/+$/, "")}/rest/v1/ephemeral_unstuck_links`, {
+            const res = await fetch(`${PUBLIC_CONFIG.SUPABASE_URL.trim().replace(/\/+$/, "")}/rest/v1/ephemeral_unstuck_links`, {
               method: "POST",
               headers: buildSbHeaders({ Prefer: "return=minimal" }),
               body: JSON.stringify(record)
             });
-          } catch (_) {}
+            if (!res.ok) reportSoft("save reference (server)", new Error(`HTTP ${res.status}`));
+          } catch (e) {
+            reportSoft("save reference (server)", e);
+          }
         }
         alert(`24 Hour Reference Code: ${code}\n\nOnly the redacted step list is stored; document text is never retained.`);
       };
@@ -2354,6 +2467,7 @@ Return ONLY valid JSON:
         const val = document.getElementById("customBlockerInput").value.trim();
         if (!val) return;
         blockerReply.textContent = "Checking options...";
+        const gen = docGeneration;
         if (isBackendReady() && doc.raw_text) {
           try {
             const data = await callAiBackend({
@@ -2369,10 +2483,15 @@ Return ONLY valid JSON:
               ]
             });
             const parsed = parseJsonSafe(data?.choices?.[0]?.message?.content);
+            if (typeof parsed.fallback_step !== "string" || !parsed.fallback_step.trim()) throw new Error("Empty fallback");
+            if (gen !== docGeneration) return;
             blockerReply.innerHTML = `<strong>Alternative action:</strong> ${esc(cleanCopy(parsed.fallback_step))}`;
             return;
-          } catch (_) {}
+          } catch (e) {
+            reportSoft("blocker fallback (AI)", e);
+          }
         }
+        if (gen !== docGeneration) return;
         blockerReply.innerHTML = `<strong>Alternative action:</strong> Contact ${esc(doc.contact?.organization_or_role || "the sender")} (${esc(doc.contact?.details_in_doc || "see letterhead")}) regarding "${esc(cleanCopy(val))}".`;
       };
 
@@ -2429,35 +2548,54 @@ Return ONLY valid JSON:
     document.getElementById("openResumeModalBtn").onclick = () => resumeModal.classList.add("open");
     document.getElementById("closeResumeModalBtn").onclick = () => resumeModal.classList.remove("open");
 
+    // Escape closes any open dialog, as keyboard and screen-reader users expect.
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      policyModal.classList.remove("open");
+      resumeModal.classList.remove("open");
+    });
+
     document.getElementById("submitResumeCodeBtn").onclick = async () => {
       const code = document.getElementById("resumeCodeInput").value.trim().toUpperCase();
       if (!code) return;
+      docGeneration++;
       let rec = null;
 
       if (isBackendReady()) {
         try {
-          const res = await fetch(
-            `${PUBLIC_CONFIG.SUPABASE_URL.trim().replace(/\/+$/, "")}/rest/v1/ephemeral_unstuck_links?resume_code=eq.${encodeURIComponent(code)}&select=*`,
-            { headers: buildSbHeaders() }
-          );
+          // Server-side function returns only the single matching, unexpired row.
+          // The table itself is not readable by anonymous clients (see supabase/migrations).
+          const res = await fetch(`${PUBLIC_CONFIG.SUPABASE_URL.trim().replace(/\/+$/, "")}/rest/v1/rpc/get_unstuck_link`, {
+            method: "POST",
+            headers: buildSbHeaders(),
+            body: JSON.stringify({ p_code: code })
+          });
           if (res.ok) {
             const arr = await res.json();
-            if (arr.length > 0) rec = arr[0];
+            if (Array.isArray(arr) && arr.length > 0 && isRecordLive(arr[0])) rec = arr[0];
+          } else {
+            reportSoft("resume lookup (server)", new Error(`HTTP ${res.status}`));
           }
-        } catch (_) {}
+        } catch (e) {
+          reportSoft("resume lookup (server)", e);
+        }
       }
 
       if (!rec) {
         try {
           const map = JSON.parse(localStorage.getItem("uf_links") || "{}");
           rec = map[code] || null;
-        } catch (_) {}
+          if (!isRecordLive(rec)) rec = null;
+        } catch (e) {
+          reportSoft("resume lookup (local)", e);
+        }
       }
 
-      if (!rec) {
+      if (!rec || typeof rec.verdict !== "string") {
         alert(`No active 24 hour record found for ${code}.`);
         return;
       }
+      rec.steps_json = Array.isArray(rec.steps_json) ? rec.steps_json : [];
 
       currentDoc = {
         segment: "resumed",
