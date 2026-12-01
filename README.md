@@ -78,4 +78,4 @@ Test files read `index.html` directly. The page stays the single source of truth
 
 ## License
 
-Not yet chosen. Add a `LICENSE` file before accepting outside contributions.
+All rights reserved. This code is not open source. No one may use, copy, modify, or distribute it without written permission from the owner.
